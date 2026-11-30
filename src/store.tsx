@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { createDefaultTemplates, getDocumentType, initialData, itemFromProduct } from "./data";
 import { QOSA_LOGO } from "./branding";
 import { createSpecialDocumentData, ensureSpecialDocumentData, isSpecialDocumentType } from "./export-forms";
-import type { AppData, Company, Customer, DocumentTemplate, DocumentType, LanguageCode, Product, TradeDocument } from "./types";
+import { buildDocumentFromOrder, detectBusinessChanges, resolveDocumentTemplate, syncDocumentFromOrder } from "./business";
+import { getPaperSectionOrder } from "./paper-sections";
+import type { AppData, BusinessChangeResult, BusinessOrder, Company, Customer, DocumentTemplate, DocumentType, LanguageCode, NewBusinessOrderInput, Product, TradeDocument } from "./types";
 
 const STORAGE_KEY = "yuanfan-document-studio-v1";
 
@@ -29,6 +31,11 @@ interface StoreValue {
   saveTemplate: (template: DocumentTemplate) => void;
   importTemplates: (templates: DocumentTemplate[]) => void;
   createDocument: (input: NewDocumentInput) => TradeDocument;
+  createBusinessOrder: (input: NewBusinessOrderInput) => { order: BusinessOrder; documents: TradeDocument[] };
+  updateBusinessOrder: (order: BusinessOrder) => BusinessChangeResult;
+  addBusinessDocuments: (orderId: string, types: DocumentType[]) => TradeDocument[];
+  markDocumentSent: (id: string) => void;
+  markDocumentReviewed: (id: string) => void;
   updateDocument: (doc: TradeDocument) => void;
   duplicateDocument: (id: string) => TradeDocument | undefined;
   archiveDocument: (id: string) => void;
@@ -54,6 +61,16 @@ const LEGACY_DEMO_COMPANY: Omit<Company, "logo" | "stamp"> = {
 
 function normalizeData(value: Partial<AppData>): AppData {
   const savedTemplates = Array.isArray(value.templates) ? value.templates : [];
+  const defaultTemplates = createDefaultTemplates().map((fallback) => {
+    const saved = savedTemplates.find((template) => template.type === fallback.type && !template.customerId);
+    const merged = { ...fallback, ...saved, id: fallback.id, customerId: undefined };
+    return { ...merged, sectionOrder: getPaperSectionOrder(merged) };
+  });
+  const customerTemplates = savedTemplates.filter((template) => template.customerId).map((template) => ({
+    ...template,
+    id: template.id ?? `customer-${template.customerId}-${template.type}`,
+    sectionOrder: getPaperSectionOrder(template),
+  }));
   const isLegacyDemoCompany = value.company && Object.entries(LEGACY_DEMO_COMPANY).every(([key, fieldValue]) => value.company?.[key as keyof Company] === fieldValue);
   return {
     company: isLegacyDemoCompany
@@ -67,12 +84,16 @@ function normalizeData(value: Partial<AppData>): AppData {
     customers: Array.isArray(value.customers) ? value.customers : structuredClone(initialData.customers),
     products: Array.isArray(value.products) ? value.products : structuredClone(initialData.products),
     documents: Array.isArray(value.documents)
-      ? value.documents.map((doc) => ({ ...doc, ...ensureSpecialDocumentData(doc) }))
+      ? value.documents.map((doc) => ({
+          ...doc,
+          ...ensureSpecialDocumentData(doc),
+          version: doc.version ?? 1,
+          versions: Array.isArray(doc.versions) ? doc.versions : [],
+          sectionOrder: getPaperSectionOrder(doc),
+        }))
       : structuredClone(initialData.documents),
-    templates: createDefaultTemplates().map((fallback) => ({
-      ...fallback,
-      ...savedTemplates.find((template) => template.type === fallback.type),
-    })),
+    templates: [...defaultTemplates, ...customerTemplates],
+    businessOrders: Array.isArray(value.businessOrders) ? value.businessOrders : [],
   };
 }
 
@@ -170,18 +191,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return { added, updated, skipped };
       },
       saveTemplate: (template) =>
-        setData((prev) => ({
-          ...prev,
-          templates: prev.templates.map((item) => (item.type === template.type ? template : item)),
-        })),
+        setData((prev) => {
+          const id = template.id ?? (template.customerId ? `customer-${template.customerId}-${template.type}` : `default-${template.type}`);
+          const next = { ...template, id, sectionOrder: getPaperSectionOrder(template) };
+          const exists = prev.templates.some((item) => item.id === id);
+          return {
+            ...prev,
+            templates: exists ? prev.templates.map((item) => (item.id === id ? next : item)) : [...prev.templates, next],
+          };
+        }),
       importTemplates: (templates) =>
         setData((prev) => ({
           ...prev,
-          templates: prev.templates.map((item) => templates.find((template) => template.type === item.type) ?? item),
+          templates: prev.templates.map((item) => {
+            if (item.customerId) return item;
+            const incoming = templates.find((template) => template.type === item.type && !template.customerId);
+            return incoming ? { ...incoming, id: item.id, customerId: undefined } : item;
+          }),
         })),
       createDocument: (input) => {
         const customer = data.customers.find((item) => item.id === input.customerId) ?? null;
-        const template = data.templates.find((item) => item.type === input.type) ?? createDefaultTemplates().find((item) => item.type === input.type)!;
+        const template = resolveDocumentTemplate(data.templates, input.type, input.customerId) ?? createDefaultTemplates().find((item) => item.type === input.type)!;
         const items = input.productIds
           .map((id) => data.products.find((item) => item.id === id))
           .filter(Boolean)
@@ -218,6 +248,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           showImages: template.showImages,
           showStamp: template.showStamp,
           showBankInfo: template.showBankInfo,
+          sectionOrder: getPaperSectionOrder(template),
+          version: 1,
+          versions: [],
+          reviewRequired: false,
+          reviewNotes: [],
           ...specialData,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -225,6 +260,91 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData((prev) => ({ ...prev, documents: [doc, ...prev.documents] }));
         return doc;
       },
+      createBusinessOrder: (input) => {
+        const timestamp = new Date().toISOString();
+        const order: BusinessOrder = {
+          ...structuredClone(input),
+          id: `order-${crypto.randomUUID()}`,
+          revision: 1,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        };
+        const documents = order.selectedTypes.map((type) => buildDocumentFromOrder(order, type, data.templates, data.documents));
+        setData((prev) => ({
+          ...prev,
+          businessOrders: [order, ...prev.businessOrders],
+          documents: [...documents, ...prev.documents],
+        }));
+        return { order, documents };
+      },
+      updateBusinessOrder: (order) => {
+        const previous = data.businessOrders.find((item) => item.id === order.id);
+        if (!previous) return { fields: [], affectedDocumentIds: [], reviewRequired: false };
+        const change = detectBusinessChanges(previous, order, data.documents);
+        if (!change.fields.length) return change;
+        const nextOrder: BusinessOrder = {
+          ...structuredClone(order),
+          revision: previous.revision + 1,
+          lastChangeFields: change.fields,
+          lastAffectedDocumentIds: change.affectedDocumentIds,
+          updatedAt: new Date().toISOString(),
+        };
+        setData((prev) => ({
+          ...prev,
+          businessOrders: prev.businessOrders.map((item) => (item.id === order.id ? nextOrder : item)),
+          documents: prev.documents.map((doc) =>
+            change.affectedDocumentIds.includes(doc.id) ? syncDocumentFromOrder(doc, nextOrder, change) : doc,
+          ),
+        }));
+        return change;
+      },
+      addBusinessDocuments: (orderId, types) => {
+        const order = data.businessOrders.find((item) => item.id === orderId);
+        if (!order) return [];
+        const additions: TradeDocument[] = [];
+        types.forEach((type) => {
+          if (data.documents.some((doc) => doc.orderId === orderId && doc.type === type)) return;
+          additions.push(buildDocumentFromOrder(order, type, data.templates, [...data.documents, ...additions]));
+        });
+        if (!additions.length) return additions;
+        setData((prev) => ({
+          ...prev,
+          documents: [...additions, ...prev.documents],
+          businessOrders: prev.businessOrders.map((item) =>
+            item.id === orderId
+              ? { ...item, selectedTypes: [...new Set([...item.selectedTypes, ...types])], updatedAt: new Date().toISOString() }
+              : item,
+          ),
+        }));
+        return additions;
+      },
+      markDocumentSent: (id) =>
+        setData((prev) => ({
+          ...prev,
+          documents: prev.documents.map((doc) => {
+            if (doc.id !== id) return doc;
+            const sentAt = new Date().toISOString();
+            const snapshot = { ...structuredClone(doc), versions: [], reviewRequired: false, status: "completed" as const };
+            return {
+              ...doc,
+              status: "completed" as const,
+              reviewRequired: false,
+              versions: [
+                ...(doc.versions ?? []),
+                { id: `version-${crypto.randomUUID()}`, version: doc.version ?? 1, sentAt, note: "业务员手动标记为已发送", snapshot },
+              ],
+            };
+          }),
+        })),
+      markDocumentReviewed: (id) =>
+        setData((prev) => ({
+          ...prev,
+          documents: prev.documents.map((doc) =>
+            doc.id === id
+              ? { ...doc, reviewRequired: false, reviewNotes: [], status: "completed" as const, updatedAt: new Date().toISOString() }
+              : doc,
+          ),
+        })),
       updateDocument: (doc) =>
         setData((prev) => ({
           ...prev,
