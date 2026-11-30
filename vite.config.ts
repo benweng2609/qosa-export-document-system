@@ -13,7 +13,7 @@ export default defineConfig({
     manifest: {
       name: '外贸单证系统',
       short_name: '外贸单证系统',
-      description: '资料复用、五类外贸单证、A4 实时预览与 PDF 下载。',
+      description: '一票业务共享资料，制作九类外贸单证并下载标准 A4 PDF。',
       lang: 'zh-CN',
       start_url: './',
       display: 'standalone',

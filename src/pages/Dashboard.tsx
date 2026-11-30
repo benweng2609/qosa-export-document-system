@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Clock3, FilePlus2, FileText, HardDrive, Search } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, ChevronRight, Clock3, FilePlus2, FileText, HardDrive, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DOCUMENT_TYPES, documentTotal, formatMoney, getDocumentType, getLanguage } from "../data";
 import { useStore } from "../store";
@@ -24,10 +24,16 @@ export default function Dashboard({ onNew, onOpen, onNavigate }: { onNew: (type?
           </h1>
           <p>继续处理单证，或从已有资料快速新建。</p>
         </div>
-        <Button variant="primary" size="lg" onClick={() => onNew()}>
-          <FilePlus2 size={18} />
-          新建单证
-        </Button>
+        <div className="page-heading-actions">
+          <Button size="lg" onClick={() => onNew()}>
+            <FilePlus2 size={18} />
+            新建单份单证
+          </Button>
+          <Button variant="primary" size="lg" onClick={() => onNavigate("business-new")}>
+            <BriefcaseBusiness size={18} />
+            新建一票业务
+          </Button>
+        </div>
       </div>
       {storageError && (
         <div className="notice notice-error">
