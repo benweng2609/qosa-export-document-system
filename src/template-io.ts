@@ -1,5 +1,6 @@
 import { createDefaultTemplates, DOCUMENT_TYPES, LANGUAGES, THEMES } from "./data";
 import type { DocumentTemplate, DocumentType } from "./types";
+import { getPaperSectionOrder } from "./paper-sections";
 
 const PACKAGE_FORMAT = "waimao-document-templates";
 const PACKAGE_VERSION = 1;
@@ -57,6 +58,9 @@ export async function parseTemplatePackage(file: File): Promise<DocumentTemplate
       language: source.language ?? fallback.language,
       currency: source.currency ?? fallback.currency,
       themeId: source.themeId ?? fallback.themeId,
+      id: fallback.id,
+      customerId: undefined,
+      sectionOrder: getPaperSectionOrder(source),
       updatedAt: new Date().toISOString(),
     };
   });
@@ -67,7 +71,7 @@ export function exportTemplatePackage(templates: DocumentTemplate[]) {
     format: PACKAGE_FORMAT,
     version: PACKAGE_VERSION,
     exportedAt: new Date().toISOString(),
-    templates,
+    templates: templates.filter((template) => !template.customerId).map((template) => ({ ...template, customerId: undefined })),
   };
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(pack, null, 2)], {

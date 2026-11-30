@@ -1,6 +1,7 @@
 import type { AppData, Company, Customer, DocumentTemplate, DocumentType, LanguageCode, Product, TradeDocument } from "./types";
 import { QOSA_LOGO } from "./branding";
 import { isSpecialDocumentType } from "./export-forms";
+import { DEFAULT_PAPER_SECTION_ORDER } from "./paper-sections";
 
 export const DOCUMENT_TYPES: {
   id: DocumentType;
@@ -324,6 +325,7 @@ export const EMPTY_DOCUMENT: Pick<TradeDocument, "paymentTerms" | "incoterm" | "
 
 export function createDefaultTemplates(): DocumentTemplate[] {
   return DOCUMENT_TYPES.map((item) => ({
+    id: `default-${item.id}`,
     type: item.id,
     name: `${item.name}标准模板`,
     language: "en",
@@ -340,6 +342,7 @@ export function createDefaultTemplates(): DocumentTemplate[] {
     showImages: false,
     showStamp: true,
     showBankInfo: item.id === "proforma" || item.id === "contract",
+    sectionOrder: [...DEFAULT_PAPER_SECTION_ORDER],
     updatedAt: now,
   }));
 }
@@ -350,6 +353,7 @@ export const initialData: AppData = {
   products: demoProducts,
   documents: [pi, packing, quote, archived],
   templates: createDefaultTemplates(),
+  businessOrders: [],
 };
 
 export function getDocumentType(type: DocumentType) {
