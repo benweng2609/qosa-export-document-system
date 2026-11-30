@@ -394,7 +394,7 @@ function TemplateDrawerForm({ template, onOpenChange, onSave }: { template: Docu
             <div className="toggle-list">
               {draft.type === "packing" && <TemplateToggle label="显示商品价格" description="开启后，装箱单显示单价、金额与合计" checked={draft.showPrices} onChange={(value) => update("showPrices", value)} />}
               {!isSpecialDocumentType(draft.type) && <TemplateToggle label="显示商品图片" description="预览使用演示商品图；正式单证使用实际商品图片" checked={draft.showImages} onChange={(value) => update("showImages", value)} />}
-              <TemplateToggle label="显示印章图像" description="无公司印章时使用 DEMO 示例；不等同于法律电子签名" checked={draft.showStamp} onChange={(value) => update("showStamp", value)} />}
+              <TemplateToggle label="显示印章图像" description="无公司印章时使用 DEMO 示例；不等同于法律电子签名" checked={draft.showStamp} onChange={(value) => update("showStamp", value)} />
               {!isSpecialDocumentType(draft.type) && <TemplateToggle label="显示银行信息" description="在纸张条款区显示当前公司银行资料" checked={draft.showBankInfo} onChange={(value) => update("showBankInfo", value)} />}
             </div>
           </section>
