@@ -1,11 +1,12 @@
 import { Document, Font, Image, Page, StyleSheet, Text as PdfText, View, pdf } from "@react-pdf/renderer";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import type { TextProps } from "@react-pdf/renderer";
 import { documentTotal, formatDate, formatMoney, formatNumber, getTheme } from "../data";
 import { documentTitle, paperText } from "../i18n";
 import { paginateItems } from "../document-utils";
-import type { TradeDocument } from "../types";
+import type { PaperSectionId, TradeDocument } from "../types";
 import { isSpecialDocumentType } from "../export-forms";
+import { getPaperSectionPlacement } from "../paper-sections";
 import { SpecialPdfDocument } from "./SpecialPdf";
 import docLatinRegular from "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url";
 import docLatinBold from "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2?url";
@@ -135,6 +136,7 @@ const styles = StyleSheet.create({
   signatureInner: { width: 160, gap: 18 },
   signatureLine: { borderBottomWidth: 0.7, borderColor: "#64748B" },
   stamp: { width: 68, height: 68, objectFit: "contain", marginLeft: 20 },
+  sectionGroupBefore: { marginBottom: 14 },
   pageNumber: {
     position: "absolute",
     bottom: 18,
@@ -157,6 +159,57 @@ function TradePdfDocument({ doc }: { doc: TradeDocument }) {
   const companyName = doc.language === "zh-CN" ? doc.companySnapshot.nameZh : doc.companySnapshot.nameEn;
   const customer = doc.customerSnapshot;
   const priceColumns = doc.type !== "packing" || doc.showPrices;
+  const { beforeItems, afterItems } = getPaperSectionPlacement(doc);
+
+  const renderSection = (id: PaperSectionId): ReactNode => {
+    if (id === "summary") {
+      return (
+        <View style={[styles.total, { width: priceColumns ? 215 : 340, gap: 12, borderBottomColor: theme.color, flexDirection: rtl ? "row-reverse" : "row" }]}>
+          <Text style={[styles.totalLabel, { color: theme.color, flexShrink: 0 }]}>{t.total}</Text>
+          <Text style={[styles.totalValue, { color: theme.color, fontSize: priceColumns ? 13 : 11, textAlign: rtl ? "left" : "right" }]}>
+            {priceColumns
+              ? formatMoney(documentTotal(doc), doc.currency, doc.language)
+              : `${formatNumber(doc.items.reduce((sum, item) => sum + item.packageCount, 0), doc.language, 0)} ${t.packages} · ${formatNumber(doc.items.reduce((sum, item) => sum + item.grossWeight, 0), doc.language)} KG`}
+          </Text>
+        </View>
+      );
+    }
+    if (id === "shipping") {
+      return (
+        <View style={styles.terms}>
+          <View style={styles.termBlock}>
+            <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.trade}</Text>
+            <Text style={[styles.termText, { textAlign: align }]}>{doc.incoterm || "—"}</Text>
+            <Text style={[styles.termText, { textAlign: align }]}>{t.origin}: {doc.origin || "—"} · {t.destination}: {doc.destination || "—"}</Text>
+          </View>
+        </View>
+      );
+    }
+    if (id === "payment") {
+      return <View style={styles.terms}><View style={styles.termBlock}><Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.payment}</Text><Text style={[styles.termText, { textAlign: align }]}>{doc.paymentTerms || "—"}</Text></View></View>;
+    }
+    if (id === "terms") {
+      return <View style={styles.terms}><View style={styles.termBlock}><Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.terms}</Text><Text style={[styles.termText, { textAlign: align }]}>{doc.contractTerms || "—"}</Text></View></View>;
+    }
+    if (id === "marks") {
+      return <View style={styles.terms}><View style={styles.termBlock}><Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.marks}</Text><Text style={[styles.termText, { textAlign: align }]}>{doc.shippingMarks || "—"}</Text></View></View>;
+    }
+    if (id === "bank") {
+      return <View style={styles.terms}><View style={styles.termBlock}><Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.bank}</Text><Text style={[styles.termText, { textAlign: align }]}>{doc.companySnapshot.bankName}</Text><Text style={[styles.termText, { textAlign: align }]}>A/C: {doc.companySnapshot.bankAccount} · SWIFT: {doc.companySnapshot.swift}</Text></View></View>;
+    }
+    if (id === "notes") {
+      return <View style={styles.terms}><View style={styles.termBlock}><Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.notes}</Text><Text style={[styles.termText, { textAlign: align }]}>{doc.notes}</Text></View></View>;
+    }
+    if (id === "signature") {
+      return (
+        <View style={styles.signature} wrap={false}>
+          <View style={styles.signatureInner}><Text style={[styles.label, { color: theme.color }]}>{t.signature}</Text><View style={styles.signatureLine} /></View>
+          {doc.showStamp && doc.companySnapshot.stamp && <Image src={doc.companySnapshot.stamp} style={styles.stamp} />}
+        </View>
+      );
+    }
+    return null;
+  };
 
   return (
     <Document title={`${doc.number} ${documentTitle(doc.type, doc.language)}`} author={doc.companySnapshot.nameEn} language={doc.language}>
@@ -220,6 +273,12 @@ function TradePdfDocument({ doc }: { doc: TradeDocument }) {
               <Text>—</Text>
             )}
           </View>
+
+          {pageIndex === 0 && beforeItems.length > 0 && (
+            <View style={styles.sectionGroupBefore}>
+              {beforeItems.map((id) => <View key={id}>{renderSection(id)}</View>)}
+            </View>
+          )}
 
           <View style={styles.table}>
             <View
@@ -288,93 +347,9 @@ function TradePdfDocument({ doc }: { doc: TradeDocument }) {
             ))}
           </View>
 
-          {pageIndex === pages.length - 1 && (
+          {pageIndex === pages.length - 1 && afterItems.length > 0 && (
             <View>
-              <View
-                style={[
-                  styles.total,
-                  {
-                    width: priceColumns ? 215 : 340,
-                    gap: 12,
-                    borderBottomColor: theme.color,
-                    flexDirection: rtl ? "row-reverse" : "row",
-                  },
-                ]}
-              >
-                <Text style={[styles.totalLabel, { color: theme.color, flexShrink: 0 }]}>{t.total}</Text>
-                <Text
-                  style={[
-                    styles.totalValue,
-                    {
-                      color: theme.color,
-                      fontSize: priceColumns ? 13 : 11,
-                      textAlign: rtl ? "left" : "right",
-                    },
-                  ]}
-                >
-                  {priceColumns
-                    ? formatMoney(documentTotal(doc), doc.currency, doc.language)
-                    : `${formatNumber(
-                        doc.items.reduce((s, i) => s + i.packageCount, 0),
-                        doc.language,
-                        0,
-                      )} ${t.packages} · ${formatNumber(
-                        doc.items.reduce((s, i) => s + i.grossWeight, 0),
-                        doc.language,
-                      )} KG`}
-                </Text>
-              </View>
-              <View style={styles.terms}>
-                {doc.incoterm && (
-                  <View style={styles.termBlock}>
-                    <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.trade}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>{doc.incoterm}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>
-                      {t.origin}: {doc.origin || "—"} · {t.destination}: {doc.destination || "—"}
-                    </Text>
-                  </View>
-                )}
-                {(doc.type === "proforma" || doc.type === "contract" || doc.type === "quotation") && (
-                  <View style={styles.termBlock}>
-                    <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.payment}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>{doc.paymentTerms || "—"}</Text>
-                  </View>
-                )}
-                {doc.type === "contract" && (
-                  <View style={styles.termBlock}>
-                    <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.terms}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>{doc.contractTerms}</Text>
-                  </View>
-                )}
-                {doc.type === "packing" && doc.shippingMarks && (
-                  <View style={styles.termBlock}>
-                    <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.marks}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>{doc.shippingMarks}</Text>
-                  </View>
-                )}
-                {doc.showBankInfo && (
-                  <View style={styles.termBlock}>
-                    <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.bank}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>{doc.companySnapshot.bankName}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>
-                      A/C: {doc.companySnapshot.bankAccount} · SWIFT: {doc.companySnapshot.swift}
-                    </Text>
-                  </View>
-                )}
-                {doc.notes && (
-                  <View style={styles.termBlock}>
-                    <Text style={[styles.termTitle, { color: theme.color, textAlign: align }]}>{t.notes}</Text>
-                    <Text style={[styles.termText, { textAlign: align }]}>{doc.notes}</Text>
-                  </View>
-                )}
-              </View>
-              <View style={styles.signature}>
-                <View style={styles.signatureInner}>
-                  <Text style={[styles.label, { color: theme.color }]}>{t.signature}</Text>
-                  <View style={styles.signatureLine} />
-                </View>
-                {doc.showStamp && doc.companySnapshot.stamp && <Image src={doc.companySnapshot.stamp} style={styles.stamp} />}
-              </View>
+              {afterItems.map((id) => <View key={id}>{renderSection(id)}</View>)}
             </View>
           )}
           <Text style={styles.pageNumber}>
@@ -394,14 +369,23 @@ function PdfCell({ text, width, head = false, color, align, last = false }: { te
   );
 }
 
-export async function downloadDocumentPdf(doc: TradeDocument) {
-  const blob = await pdf(<TradePdfDocument doc={doc} />).toBlob();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
+export function documentPdfFileName(doc: TradeDocument) {
   const typeName = documentTitle(doc.type, doc.language).replace(/\s+/g, "-");
   const customer = (doc.customerSnapshot?.name ?? "No-Customer").replace(/[^a-zA-Z0-9\u4e00-\u9fff-]/g, "-").slice(0, 40);
+  const version = doc.orderId ? `_V${doc.version ?? 1}` : "";
+  return `${typeName}_${doc.number}_${customer}_${doc.language}${version}.pdf`.replace(/[\\/:*?"<>|]/g, "-");
+}
+
+export async function createDocumentPdfBlob(doc: TradeDocument) {
+  return pdf(<TradePdfDocument doc={doc} />).toBlob();
+}
+
+export async function downloadDocumentPdf(doc: TradeDocument) {
+  const blob = await createDocumentPdfBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
   link.href = url;
-  link.download = `${typeName}_${doc.number}_${customer}_${doc.language}.pdf`.replace(/[\\/:*?"<>|]/g, "-");
+  link.download = documentPdfFileName(doc);
   document.body.appendChild(link);
   link.click();
   link.remove();
