@@ -171,6 +171,16 @@ export interface SiDetails {
   specialInstructions: string;
 }
 
+export type PaperSectionId = "items" | "summary" | "shipping" | "payment" | "terms" | "marks" | "bank" | "notes" | "signature";
+
+export interface DocumentVersion {
+  id: string;
+  version: number;
+  sentAt: string;
+  note: string;
+  snapshot: TradeDocument;
+}
+
 export interface TradeDocument {
   id: string;
   type: DocumentType;
@@ -203,11 +213,19 @@ export interface TradeDocument {
   isf?: IsfDetails;
   vgm?: VgmDetails;
   si?: SiDetails;
+  orderId?: string;
+  version?: number;
+  versions?: DocumentVersion[];
+  reviewRequired?: boolean;
+  reviewNotes?: string[];
+  sectionOrder?: PaperSectionId[];
   createdAt: string;
   updatedAt: string;
 }
 
 export interface DocumentTemplate {
+  id?: string;
+  customerId?: string;
   type: DocumentType;
   name: string;
   language: LanguageCode;
@@ -224,7 +242,42 @@ export interface DocumentTemplate {
   showImages: boolean;
   showStamp: boolean;
   showBankInfo: boolean;
+  sectionOrder?: PaperSectionId[];
   updatedAt: string;
+}
+
+export interface BusinessOrder {
+  id: string;
+  number: string;
+  title: string;
+  issueDate: string;
+  customerId?: string;
+  customerSnapshot: Customer | null;
+  companySnapshot: Company;
+  items: DocumentItem[];
+  currency: string;
+  language: LanguageCode;
+  themeId: string;
+  paymentTerms: string;
+  incoterm: string;
+  contractTerms: string;
+  notes: string;
+  shippingMarks: string;
+  shipping: ShipmentDetails;
+  selectedTypes: DocumentType[];
+  revision: number;
+  lastChangeFields?: string[];
+  lastAffectedDocumentIds?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NewBusinessOrderInput = Omit<BusinessOrder, "id" | "revision" | "createdAt" | "updatedAt">;
+
+export interface BusinessChangeResult {
+  fields: string[];
+  affectedDocumentIds: string[];
+  reviewRequired: boolean;
 }
 
 export interface AppData {
@@ -233,6 +286,7 @@ export interface AppData {
   products: Product[];
   documents: TradeDocument[];
   templates: DocumentTemplate[];
+  businessOrders: BusinessOrder[];
 }
 
 export type EditorSection =
@@ -245,4 +299,4 @@ export type EditorSection =
   | "containers"
   | "signature"
   | "layout";
-export type AppView = "dashboard" | "documents" | "products" | "customers" | "templates" | "new" | "editor";
+export type AppView = "dashboard" | "businesses" | "business-new" | "business-detail" | "documents" | "products" | "customers" | "templates" | "new" | "editor";
