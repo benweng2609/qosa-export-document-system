@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Boxes, Check, CheckCircle2, Copy, Download, Expand, FileCheck2, FileText, Info, Languages, LoaderCircle, Minus, PackagePlus, Palette, PenLine, Plus, Redo2, Save, Ship, Trash2, Truck, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { DOCUMENT_TYPES, LANGUAGES, THEMES, documentTotal, formatMoney, getDocumentType } from "../data";
+import { createDefaultTemplates, DOCUMENT_TYPES, LANGUAGES, THEMES, documentTotal, formatMoney, getDocumentType } from "../data";
 import { useStore } from "../store";
 import type { DocumentItem, DocumentType, EditorSection, LanguageCode, TradeDocument } from "../types";
 import { Badge, Button, Field, IconButton, ImageUpload, Input, Modal, Select, Textarea } from "../components/ui";
@@ -9,6 +9,8 @@ import { PaperPreview } from "../components/PaperPreview";
 import { usePdfDownload } from "../hooks/use-pdf-download";
 import { ensureSpecialDocumentData, getContainerVgmKg, isSpecialDocumentType } from "../export-forms";
 import { ContainersSection, DeclarationSection, ShipmentSection, SpecialPartiesSection, VgmSignatureSection } from "./SpecialSections";
+import { getPaperSectionOrder, PAPER_SECTION_LABELS, shiftPaperSection } from "../paper-sections";
+import { resolveDocumentTemplate } from "../business";
 
 const tradeSections: { id: EditorSection; label: string; icon: typeof FileText }[] = [
   { id: "basic", label: "基础信息", icon: FileText },
@@ -293,6 +295,7 @@ export default function Editor({ docId, onBack }: { docId: string; onBack: () =>
                 setActive(section);
                 setMobileTab("edit");
               }}
+              onReorder={!isSpecialDocumentType(draft.type) ? (sectionOrder) => update("sectionOrder", sectionOrder) : undefined}
             />
           </div>
           <div className="preview-controls">
@@ -507,7 +510,26 @@ function TermsSection({ draft, update }: { draft: TradeDocument; update: UpdateD
 }
 
 function LayoutSection({ draft, update, change }: { draft: TradeDocument; update: UpdateDocumentField; change: (recipe: (previous: TradeDocument) => TradeDocument) => void }) {
+  const { data, saveTemplate } = useStore();
   const company = draft.companySnapshot;
+  const order = getPaperSectionOrder(draft);
+  const customer = draft.customerSnapshot;
+  const customerTemplate = customer ? resolveDocumentTemplate(data.templates, draft.type, customer.id) : undefined;
+  const saveCustomerOrder = () => {
+    if (!customer) return;
+    const base = customerTemplate ?? createDefaultTemplates().find((template) => template.type === draft.type)!;
+    saveTemplate({
+      ...base,
+      id: `customer-${customer.id}-${draft.type}`,
+      customerId: customer.id,
+      name: `${customer.name} · ${getDocumentType(draft.type).name}`,
+      sectionOrder: order,
+      updatedAt: new Date().toISOString(),
+    });
+    toast.success(`已保存为 ${customer.name} 的${getDocumentType(draft.type).name}模板`, {
+      description: "仅保存当前板块顺序；之后为该客户新建同类型单证时优先使用。",
+    });
+  };
   return (
     <section className="editor-section">
       <SectionHeading title="版式、语言与印章" description="配色只改变纸张标题、表头和重点线条。" />
@@ -544,6 +566,30 @@ function LayoutSection({ draft, update, change }: { draft: TradeDocument; update
           ))}
         </div>
       </Field>
+      {!isSpecialDocumentType(draft.type) && (
+        <div className="paper-order-editor">
+          <div className="subsection-heading">
+            <div><h3>A4 板块顺序</h3><p>可在这里上移／下移，也可直接拖动右侧预览中的整块内容。</p></div>
+            <Badge tone="blue">只改本单</Badge>
+          </div>
+          <ol className="paper-order-list">
+            {order.map((id, index) => (
+              <li key={id}>
+                <span>{PAPER_SECTION_LABELS[id]}</span>
+                <div>
+                  <IconButton label={`上移${PAPER_SECTION_LABELS[id]}`} disabled={index === 0} onClick={() => update("sectionOrder", shiftPaperSection(order, id, -1))}><ArrowUp size={14} /></IconButton>
+                  <IconButton label={`下移${PAPER_SECTION_LABELS[id]}`} disabled={index === order.length - 1} onClick={() => update("sectionOrder", shiftPaperSection(order, id, 1))}><ArrowDown size={14} /></IconButton>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="paper-order-note">商品表之前的板块只放在第一页，之后的板块放在最后一页；表头、商品行和页边距规则保持不变。</p>
+          <Button onClick={saveCustomerOrder} disabled={!customer?.name} title={!customer?.name ? "请先填写客户名称" : "只保存顺序，不改写默认模板"}>
+            <Save size={15} />保存为该客户模板
+          </Button>
+          {customerTemplate?.customerId === customer?.id && <small className="customer-template-saved">该客户已有专属模板，再次保存会更新其中的板块顺序。</small>}
+        </div>
+      )}
       <div className="toggle-list">
         {!isSpecialDocumentType(draft.type) && (
           <>
