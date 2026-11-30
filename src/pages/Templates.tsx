@@ -18,6 +18,8 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const defaultTemplates = data.templates.filter((template) => !template.customerId);
+  const customerTemplates = data.templates.filter((template) => template.customerId);
 
   const readFile = async (file?: File) => {
     if (!file) return;
@@ -57,8 +59,8 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
           <Button
             variant="primary"
             onClick={() => {
-              exportTemplatePackage(data.templates);
-              toast.success(`${data.templates.length} 类单证模板已导出`);
+              exportTemplatePackage(defaultTemplates);
+              toast.success(`${defaultTemplates.length} 类默认单证模板已导出`, { description: "客户专属模板不包含在通用模板包中。" });
             }}
           >
             <Download size={16} />
@@ -103,7 +105,7 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
       )}
       <div className="template-library-grid">
         {DOCUMENT_TYPES.map((item) => {
-          const template = data.templates.find((candidate) => candidate.type === item.id)!;
+          const template = defaultTemplates.find((candidate) => candidate.type === item.id)!;
           const theme = getTheme(template.themeId);
           return (
             <article className="template-library-card" key={item.id}>
@@ -185,6 +187,19 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
           );
         })}
       </div>
+      {customerTemplates.length > 0 && (
+        <section className="customer-template-section">
+          <div className="section-heading"><div><h2>客户专属模板</h2><p>只保存该客户同类型单证的板块顺序，优先于默认模板；不包含客户或交易数据。</p></div></div>
+          <div className="customer-template-list">
+            {customerTemplates.map((template) => (
+              <article key={template.id}>
+                <div><strong>{template.name}</strong><span>{DOCUMENT_TYPES.find((item) => item.id === template.type)?.name} · 自定义板块顺序</span></div>
+                <Button size="sm" onClick={() => setEditing({ ...template })}><Edit3 size={14} />查看顺序</Button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       <TemplateDrawer template={editing} onOpenChange={(open) => !open && setEditing(null)} />
       <Modal
         open={pending.length > 0}
@@ -240,7 +255,7 @@ function TemplateDrawer({ template, onOpenChange }: { template: DocumentTemplate
   if (!template) return null;
   return (
     <TemplateDrawerForm
-      key={`${template.type}-${template.updatedAt}`}
+      key={`${template.id ?? template.type}-${template.updatedAt}`}
       template={template}
       onOpenChange={onOpenChange}
       onSave={(next) => {
@@ -283,7 +298,7 @@ function TemplateDrawerForm({ template, onOpenChange, onSave }: { template: Docu
   };
 
   return (
-    <Drawer open wide onOpenChange={onOpenChange} title={draft.name} description={`${typeName}默认模板。左侧修改会实时反映在右侧 A4 示例中，保存后才更新当前模板。`}>
+    <Drawer open wide onOpenChange={onOpenChange} title={draft.name} description={`${typeName}${draft.customerId ? "客户专属" : "默认"}模板。左侧修改会实时反映在右侧 A4 示例中，保存后才更新当前模板。`}>
       <div className="template-editor-mobile-tabs" aria-label="模板编辑视图">
         <button type="button" className={mobileTab === "edit" ? "active" : ""} onClick={() => setMobileTab("edit")}>
           模板设置
@@ -379,7 +394,7 @@ function TemplateDrawerForm({ template, onOpenChange, onSave }: { template: Docu
             <div className="toggle-list">
               {draft.type === "packing" && <TemplateToggle label="显示商品价格" description="开启后，装箱单显示单价、金额与合计" checked={draft.showPrices} onChange={(value) => update("showPrices", value)} />}
               {!isSpecialDocumentType(draft.type) && <TemplateToggle label="显示商品图片" description="预览使用演示商品图；正式单证使用实际商品图片" checked={draft.showImages} onChange={(value) => update("showImages", value)} />}
-              <TemplateToggle label="显示印章图像" description="无公司印章时使用 DEMO 示例；不等同于法律电子签名" checked={draft.showStamp} onChange={(value) => update("showStamp", value)} />
+              <TemplateToggle label="显示印章图像" description="无公司印章时使用 DEMO 示例；不等同于法律电子签名" checked={draft.showStamp} onChange={(value) => update("showStamp", value)} />}
               {!isSpecialDocumentType(draft.type) && <TemplateToggle label="显示银行信息" description="在纸张条款区显示当前公司银行资料" checked={draft.showBankInfo} onChange={(value) => update("showBankInfo", value)} />}
             </div>
           </section>
@@ -398,13 +413,13 @@ function TemplateDrawerForm({ template, onOpenChange, onSave }: { template: Docu
               <Printer size={17} />
               <span>
                 <strong>A4 实时预览</strong>
-                <small>当前公司资料 · 虚构客户与商品</small>
+                <small>{isSpecialDocumentType(draft.type) ? "当前公司资料 · 虚构客户与商品" : "可拖动板块或用箭头排序 · 虚构客户与商品"}</small>
               </span>
             </div>
             <Badge tone={dirty ? "amber" : "green"}>{dirty ? "未保存更改" : "与已存模板一致"}</Badge>
           </div>
           <div className="template-preview-stage" ref={previewStageRef}>
-            <PaperPreview doc={previewDoc} zoom={zoom} />
+            <PaperPreview doc={previewDoc} zoom={zoom} onReorder={!isSpecialDocumentType(draft.type) ? (sectionOrder) => update("sectionOrder", sectionOrder) : undefined} />
           </div>
           <div className="template-preview-controls">
             <IconButton label="缩小模板预览" onClick={() => setZoom((value) => Math.max(0.35, value - 0.1))} disabled={zoom <= 0.35}>
