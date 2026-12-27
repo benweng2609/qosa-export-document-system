@@ -1,12 +1,16 @@
 import type { DocumentType, LanguageCode } from "./types";
 
-export type PaperKey = "billTo" | "number" | "date" | "validUntil" | "item" | "sku" | "description" | "quantity" | "unit" | "unitPrice" | "amount" | "packages" | "netWeight" | "grossWeight" | "measurement" | "total" | "payment" | "trade" | "origin" | "destination" | "marks" | "notes" | "bank" | "terms" | "signature";
+export type PaperKey = "billTo" | "number" | "date" | "validUntil" | "moq" | "leadTime" | "certifications" | "containerLoading" | "item" | "sku" | "description" | "quantity" | "unit" | "unitPrice" | "amount" | "packages" | "netWeight" | "grossWeight" | "measurement" | "total" | "payment" | "trade" | "origin" | "destination" | "marks" | "notes" | "bank" | "terms" | "signature";
 
 const en: Record<PaperKey, string> = {
   billTo: "BILL TO",
   number: "DOCUMENT NO.",
   date: "ISSUE DATE",
   validUntil: "VALID UNTIL",
+  moq: "MOQ",
+  leadTime: "LEAD TIME",
+  certifications: "CERTIFICATIONS",
+  containerLoading: "CONTAINER LOADING",
   item: "NO.",
   sku: "SKU",
   description: "PRODUCT DESCRIPTION",
@@ -34,6 +38,10 @@ const zh: Record<PaperKey, string> = {
   number: "单证编号",
   date: "签发日期",
   validUntil: "有效期至",
+  moq: "最小起订量",
+  leadTime: "交货期",
+  certifications: "认证标准",
+  containerLoading: "集装箱装柜数量",
   item: "序号",
   sku: "货号",
   description: "商品名称与规格",
@@ -154,7 +162,7 @@ const ru: Record<PaperKey, string> = {
   grossWeight: "ВЕС БРУТТО (КГ)",
   measurement: "ОБЪЕМ (М³)",
   total: "ИТОГО",
-  payment: "УСЛОВИЯ ОПЛАТЫ",
+  payment: "УСЛОВИЯ ПОСТАВКИ",
   trade: "УСЛОВИЯ ПОСТАВКИ",
   origin: "МЕСТО ОТПРАВКИ",
   destination: "МЕСТО НАЗНАЧЕНИЯ",

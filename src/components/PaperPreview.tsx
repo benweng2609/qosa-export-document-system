@@ -2,7 +2,7 @@ import { forwardRef, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { documentTotal, formatDate, formatMoney, formatNumber, getTheme } from "../data";
 import { documentTitle, paperText } from "../i18n";
-import { paginateItems } from "../document-utils";
+import { paginateItems, showsProductOptionalFields } from "../document-utils";
 import type { EditorSection, PaperSectionId, TradeDocument } from "../types";
 import { isSpecialDocumentType } from "../export-forms";
 import { getPaperSectionPlacement, movePaperSection, PAPER_SECTION_LABELS, shiftPaperSection } from "../paper-sections";
@@ -30,6 +30,7 @@ export const PaperPreview = forwardRef<HTMLDivElement, PaperPreviewProps>(functi
   const companyName = doc.language === "zh-CN" ? doc.companySnapshot.nameZh : doc.companySnapshot.nameEn;
   const customer = doc.customerSnapshot;
   const priceColumns = doc.type !== "packing" || doc.showPrices;
+  const showProductOptional = showsProductOptionalFields(doc.type);
   const { order, beforeItems, afterItems } = getPaperSectionPlacement(doc);
   const clickable = (section: EditorSection) =>
     onSection
@@ -204,6 +205,13 @@ export const PaperPreview = forwardRef<HTMLDivElement, PaperPreviewProps>(functi
                 {customer ? <><strong>{customer.name}</strong><p>{customer.contact} · {customer.email}</p><p>{customer.billingAddress}</p><p>{customer.registration}</p></> : <p className="paper-missing">—</p>}
               </section>
 
+              {pageIndex === 0 && doc.type === "quotation" && (doc.moq?.trim() || doc.leadTime?.trim()) && (
+                <section className="paper-quotation-details" {...clickable("terms")}>
+                  {doc.moq?.trim() && <div><span>{t.moq}</span><strong>{doc.moq}</strong></div>}
+                  {doc.leadTime?.trim() && <div><span>{t.leadTime}</span><strong>{doc.leadTime}</strong></div>}
+                </section>
+              )}
+
               {pageIndex === 0 && beforeItems.length > 0 && <div className="paper-section-group paper-section-group-before">{beforeItems.map(renderSection)}</div>}
 
               {sortable("items", (
@@ -219,7 +227,17 @@ export const PaperPreview = forwardRef<HTMLDivElement, PaperPreviewProps>(functi
                       {items.length ? items.map((item, index) => (
                         <tr key={item.id} data-item-sku={item.sku}>
                           <td>{itemOffset + index + 1}</td>
-                          <td><div className="paper-product-cell">{doc.showImages && item.image && <img src={item.image} alt="" />}<div><strong>{doc.language === "zh-CN" ? item.nameZh || item.name : item.name}</strong><small>{item.sku} · {item.description}</small></div></div></td>
+                          <td>
+                            <div className="paper-product-cell">
+                              {doc.showImages && item.image && <img src={item.image} alt="" />}
+                              <div>
+                                <strong>{doc.language === "zh-CN" ? item.nameZh || item.name : item.name}</strong>
+                                <small>{item.sku} · {item.description}</small>
+                                {showProductOptional && item.certifications?.trim() && <small>{t.certifications}: {item.certifications}</small>}
+                                {showProductOptional && item.containerLoading?.trim() && <small>{t.containerLoading}: {item.containerLoading}</small>}
+                              </div>
+                            </div>
+                          </td>
                           <td>{formatNumber(item.quantity, doc.language)} {item.unit}</td>
                           {!priceColumns ? <><td>{formatNumber(item.packageCount, doc.language, 0)}</td><td>{formatNumber(item.netWeight, doc.language)}</td><td>{formatNumber(item.grossWeight, doc.language)}</td><td>{formatNumber(item.measurements, doc.language, 3)}</td></> : <><td>{formatMoney(item.unitPrice, doc.currency, doc.language)}</td><td>{formatMoney(item.quantity * item.unitPrice, doc.currency, doc.language)}</td></>}
                         </tr>
