@@ -57,7 +57,6 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
             导入模板包
           </Button>
           <Button
-            variant="primary"
             onClick={() => {
               exportTemplatePackage(defaultTemplates);
               toast.success(`${defaultTemplates.length} 类默认单证模板已导出`, { description: "客户专属模板不包含在通用模板包中。" });
@@ -144,10 +143,6 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
                     <i />
                   </div>
                 </div>
-                <span className="template-current-badge">
-                  <Check size={12} />
-                  当前使用
-                </span>
               </button>
               <div className="template-card-body">
                 <div className="template-card-title">
@@ -178,7 +173,7 @@ export default function TemplatesPage({ onNew }: { onNew: (type: DocumentType) =
                   <Edit3 size={15} />
                   预览与编辑
                 </Button>
-                <Button variant="primary" onClick={() => onNew(item.id)}>
+                <Button onClick={() => onNew(item.id)}>
                   <FilePlus2 size={15} />
                   使用模板新建
                 </Button>
@@ -346,13 +341,26 @@ function TemplateDrawerForm({ template, onOpenChange, onSave }: { template: Docu
               )}
             </div>
             <Field label="纸张配色">
-              <Select value={draft.themeId} onChange={(event) => update("themeId", event.target.value)}>
+              <div className="theme-choice-grid" role="group" aria-label="纸张配色">
                 {THEMES.map((theme) => (
-                  <option key={theme.id} value={theme.id}>
-                    {theme.name}
-                  </option>
+                  <button type="button" key={theme.id} className={`theme-choice ${draft.themeId === theme.id ? "selected" : ""}`} onClick={() => update("themeId", theme.id)} aria-pressed={draft.themeId === theme.id}>
+                    <span
+                      className="theme-paper"
+                      style={{
+                        "--theme-color": theme.color,
+                        "--theme-pale": theme.pale,
+                      } as React.CSSProperties}
+                    >
+                      <b />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span>{theme.name}</span>
+                    {draft.themeId === theme.id && <Check size={14} />}
+                  </button>
                 ))}
-              </Select>
+              </div>
             </Field>
           </section>
           <section>

@@ -68,16 +68,17 @@ export default function NewDocument({ initialType = "quotation", onCancel, onCre
           const n = index + 1;
           return (
             <li key={label} className={step === n ? "active" : step > n ? "done" : ""}>
-              <button
-                onClick={() => {
-                  if (n < step) setStep(n);
-                }}
-                disabled={n >= step}
-                aria-current={step === n ? "step" : undefined}
-              >
-                <span>{step > n ? <Check size={15} /> : n}</span>
-                {label}
-              </button>
+              {step === n ? (
+                <div className="stepper-current" aria-current="step">
+                  <span>{n}</span>
+                  {label}
+                </div>
+              ) : (
+                <button onClick={() => setStep(n)} disabled={n > step}>
+                  <span>{step > n ? <Check size={15} /> : n}</span>
+                  {label}
+                </button>
+              )}
             </li>
           );
         })}

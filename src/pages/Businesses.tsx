@@ -1,6 +1,6 @@
 import { ArrowRight, FilePlus2, Files, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { getDocumentReadiness } from "../business";
+import { getBusinessVersionLabel, getDocumentReadiness } from "../business";
 import { Badge, Button, EmptyState, Input } from "../components/ui";
 import { useStore } from "../store";
 import type { BusinessOrder } from "../types";
@@ -15,7 +15,7 @@ export default function Businesses({ onNew, onOpen }: { onNew: () => void; onOpe
     <div className="page businesses-page">
       <div className="page-heading">
         <div><h1>业务票</h1><p>一票货共享一套当前资料，关联单证的就绪状态、改单影响和已发送版本集中管理。</p></div>
-        <Button variant="primary" onClick={onNew}><FilePlus2 size={17} />新建一票业务</Button>
+        <Button onClick={onNew}><FilePlus2 size={17} />新建一票业务</Button>
       </div>
       <div className="table-toolbar">
         <div className="search-box"><Search size={16} /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索业务编号、名称或客户" aria-label="搜索业务票" /></div>
@@ -33,7 +33,7 @@ export default function Businesses({ onNew, onOpen }: { onNew: () => void; onOpe
                   <td>{order.customerSnapshot?.name || "待补充"}</td>
                   <td><Badge tone="blue">{docs.length} 份</Badge></td>
                   <td><strong className={ready === docs.length && docs.length ? "ready-text" : "pending-text"}>{ready} / {docs.length}</strong></td>
-                  <td>第 {order.revision} 次改单</td>
+                  <td>{getBusinessVersionLabel(order.revision)}</td>
                   <td>{new Date(order.updatedAt).toLocaleDateString("zh-CN")}</td>
                   <td className="align-right"><Button size="sm" variant="ghost" onClick={() => onOpen(order)}>打开<ArrowRight size={14} /></Button></td>
                 </tr>

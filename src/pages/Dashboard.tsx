@@ -29,7 +29,7 @@ export default function Dashboard({ onNew, onOpen, onNavigate }: { onNew: (type?
             <FilePlus2 size={18} />
             新建单份单证
           </Button>
-          <Button variant="primary" size="lg" onClick={() => onNavigate("business-new")}>
+          <Button size="lg" onClick={() => onNavigate("business-new")}>
             <BriefcaseBusiness size={18} />
             新建一票业务
           </Button>
@@ -78,14 +78,100 @@ export default function Dashboard({ onNew, onOpen, onNavigate }: { onNew: (type?
         </section>
       ) : (
         <EmptyState
-          title="从第一份单证开始"
-          description="先选择单据类型，再复用客户和商品资料。"
+          title="从第一票业务开始"
+          description="录入一次客户、商品和装运资料，生成这一票需要的整套单证。"
           action={
-            <Button variant="primary" onClick={() => onNew()}>
-              新建单证
+            <Button variant="primary" onClick={() => onNavigate("business-new")}>
+              <BriefcaseBusiness size={17} />
+              新建一票业务
             </Button>
           }
         />
+      )}
+
+      {latest && (
+        <section className="recent-section">
+          <div className="section-heading">
+            <div>
+              <h2>最近单证</h2>
+              <p>演示企业与交易均为虚构数据。</p>
+            </div>
+            <Button variant="ghost" onClick={() => onNavigate("documents")}>
+              查看全部
+              <ArrowRight size={15} />
+            </Button>
+          </div>
+          <div className="table-toolbar compact">
+            <div className="search-box">
+              <Search size={16} />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索单证编号、名称或客户" aria-label="搜索最近单证" />
+            </div>
+          </div>
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>单证名称</th>
+                  <th>类型</th>
+                  <th>客户</th>
+                  <th>金额</th>
+                  <th>状态</th>
+                  <th>
+                    <span className="sr-only">操作</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((doc) => (
+                  <tr key={doc.id}>
+                    <td>
+                      <button className="table-primary-link" onClick={() => onOpen(doc)}>
+                        {doc.number}
+                      </button>
+                      <small>{doc.title}</small>
+                    </td>
+                    <td>
+                      <Badge tone="blue">{getDocumentType(doc.type).name}</Badge>
+                    </td>
+                    <td>{doc.customerSnapshot?.name ?? "—"}</td>
+                    <td className="numeric">{isSpecialDocumentType(doc.type) ? "—" : doc.type === "packing" ? `${doc.items.reduce((s, i) => s + i.packageCount, 0)} 箱` : formatMoney(documentTotal(doc), doc.currency)}</td>
+                    <td>
+                      <StatusBadge status={doc.status} ready={isSpecialDocumentType(doc.type)} />
+                    </td>
+                    <td className="align-right">
+                      <Button size="sm" variant="ghost" onClick={() => onOpen(doc)}>
+                        编辑
+                        <ChevronRight size={14} />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mobile-document-list dashboard-recent-list">
+            {recent.map((doc) => (
+              <article className="mobile-document-card" key={doc.id}>
+                <div className="mobile-doc-top">
+                  <button onClick={() => onOpen(doc)}>{doc.number}</button>
+                  <StatusBadge status={doc.status} ready={isSpecialDocumentType(doc.type)} />
+                </div>
+                <p>{doc.customerSnapshot?.name ?? "未指定客户"} · {getDocumentType(doc.type).name}</p>
+                <div className="mobile-doc-meta">
+                  <strong>{isSpecialDocumentType(doc.type) ? "专用资料单" : doc.type === "packing" ? `${doc.items.reduce((s, i) => s + i.packageCount, 0)} 箱` : formatMoney(documentTotal(doc), doc.currency)}</strong>
+                  <span>{getLanguage(doc.language).native} · {new Date(doc.updatedAt).toLocaleDateString("zh-CN")}</span>
+                </div>
+                <div className="row-actions">
+                  <Button size="sm" variant="ghost" onClick={() => onOpen(doc)}>
+                    编辑
+                    <ChevronRight size={14} />
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+          {!recent.length && <EmptyState title="没有匹配的单证" description="换一个关键词，或清除搜索后再试。" action={<Button onClick={() => setQuery("")}>清除搜索</Button>} />}
+        </section>
       )}
 
       <section className="quick-section">
@@ -112,68 +198,6 @@ export default function Dashboard({ onNew, onOpen, onNavigate }: { onNew: (type?
               <ChevronRight size={17} />
             </button>
           ))}
-        </div>
-      </section>
-
-      <section className="recent-section">
-        <div className="section-heading">
-          <div>
-            <h2>最近单证</h2>
-            <p>演示企业与交易均为虚构数据。</p>
-          </div>
-          <Button variant="ghost" onClick={() => onNavigate("documents")}>
-            查看全部
-            <ArrowRight size={15} />
-          </Button>
-        </div>
-        <div className="table-toolbar compact">
-          <div className="search-box">
-            <Search size={16} />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索单证编号、名称或客户" aria-label="搜索最近单证" />
-          </div>
-        </div>
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>单证名称</th>
-                <th>类型</th>
-                <th>客户</th>
-                <th>金额</th>
-                <th>状态</th>
-                <th>
-                  <span className="sr-only">操作</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((doc) => (
-                <tr key={doc.id}>
-                  <td>
-                    <button className="table-primary-link" onClick={() => onOpen(doc)}>
-                      {doc.number}
-                    </button>
-                    <small>{doc.title}</small>
-                  </td>
-                  <td>
-                    <Badge tone="blue">{getDocumentType(doc.type).name}</Badge>
-                  </td>
-                  <td>{doc.customerSnapshot?.name ?? "—"}</td>
-                  <td className="numeric">{isSpecialDocumentType(doc.type) ? "—" : doc.type === "packing" ? `${doc.items.reduce((s, i) => s + i.packageCount, 0)} 箱` : formatMoney(documentTotal(doc), doc.currency)}</td>
-                  <td>
-                    <StatusBadge status={doc.status} ready={isSpecialDocumentType(doc.type)} />
-                  </td>
-                  <td className="align-right">
-                    <Button size="sm" variant="ghost" onClick={() => onOpen(doc)}>
-                      编辑
-                      <ChevronRight size={14} />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!recent.length && <EmptyState title="没有匹配的单证" description="换一个关键词，或清除搜索后再试。" action={<Button onClick={() => setQuery("")}>清除搜索</Button>} />}
         </div>
       </section>
       <div className="local-note">

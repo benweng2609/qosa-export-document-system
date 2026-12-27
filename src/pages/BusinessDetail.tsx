@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, CheckCircle2, Download, FileClock, FilePlus2, FileText, LoaderCircle, PackageCheck, Save, Send, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { getDocumentReadiness } from "../business";
+import { getBusinessVersionLabel, getDocumentReadiness } from "../business";
 import { downloadReadyBusinessDocuments } from "../business-export";
 import { BusinessCustomerSection, BusinessImportPanel, BusinessItemsSection, BusinessShippingSection, type BusinessDraft } from "../components/BusinessForm";
 import { Badge, Button, ConfirmDialog, EmptyState, Select } from "../components/ui";
@@ -17,6 +17,34 @@ function comparable(order: BusinessOrder) {
   delete value.createdAt;
   delete value.updatedAt;
   return JSON.stringify(value);
+}
+
+const sharedMissingTargets: Record<string, string> = {
+  客户: "business-customer-name",
+  收货人: "business-customer-name",
+  商品明细: "business-product-picker",
+  货物明细: "business-product-picker",
+  商品数量: "business-product-picker",
+  成交单价: "business-product-picker",
+  箱数: "business-product-picker",
+  毛重: "business-product-picker",
+  签发日期: "business-issue-date",
+  起运地: "business-port-loading",
+  装货港: "business-port-loading",
+  卸货港: "business-port-discharge",
+  目的地: "business-place-delivery",
+  船名: "business-vessel-name",
+  航次: "business-voyage-number",
+};
+
+function focusField(targetId: string) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  const container = target.closest("section, article");
+  target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  target.focus({ preventScroll: true });
+  container?.classList.add("shared-field-highlight");
+  window.setTimeout(() => container?.classList.remove("shared-field-highlight"), 1600);
 }
 
 export default function BusinessDetail({ orderId, onBack, onOpenDocument }: { orderId: string; onBack: () => void; onOpenDocument: (doc: TradeDocument) => void }) {
@@ -94,16 +122,15 @@ export default function BusinessDetail({ orderId, onBack, onOpenDocument }: { or
   };
 
   return (
-    <div className="page business-detail-page">
+    <div className={`page business-detail-page ${dirty ? "has-unsaved-changes" : ""}`}>
       <button className="back-link" onClick={onBack}><ArrowLeft size={16} />返回业务票</button>
       <div className="page-heading business-detail-heading">
         <div>
-          <div className="business-number-line"><h1>{source.number}</h1><Badge tone="blue">第 {draft.revision} 次改单</Badge></div>
+          <div className="business-number-line"><h1>{source.number}</h1><Badge tone="blue">{getBusinessVersionLabel(draft.revision)}</Badge></div>
           <p>{draft.title || "未命名业务"} · {draft.customerSnapshot?.name || "客户待补充"}</p>
         </div>
         <div className="page-heading-actions">
-          <Button onClick={save}><Save size={16} />保存并同步改单</Button>
-          <Button variant="primary" onClick={() => void downloadZip()} disabled={zipping || !readyCount || dirty} title={dirty ? "请先保存并同步改单" : !readyCount ? "暂无已就绪文件" : undefined}>
+          <Button variant={dirty ? "secondary" : "primary"} onClick={() => void downloadZip()} disabled={zipping || !readyCount || dirty} title={dirty ? "请先保存并同步改单" : !readyCount ? "暂无已就绪文件" : undefined}>
             {zipping ? <LoaderCircle size={16} className="spin" /> : <Download size={16} />}
             {zipping ? "正在生成 ZIP" : `下载已就绪文件（ZIP）${readyCount ? ` · ${readyCount}` : ""}`}
           </Button>
@@ -147,12 +174,35 @@ export default function BusinessDetail({ orderId, onBack, onOpenDocument }: { or
                 <div>
                   <div className="business-document-title"><strong>{getDocumentType(doc.type).name}</strong><Badge tone={ready ? "green" : "amber"}>{ready ? "可下载" : "待处理"}</Badge><Badge>V{doc.version ?? 1}</Badge></div>
                   <span>{doc.number}</span>
-                  {!ready && <p>还缺：{missing.join("、")}</p>}
+                  {!ready && (
+                    <div className="business-missing-list" aria-label="待补资料">
+                      <span>还缺：</span>
+                      {missing.map((item) => {
+                        const sharedTarget = sharedMissingTargets[item];
+                        const review = item === "改单复核";
+                        const scope = sharedTarget ? "整票" : review ? "复核" : "单份";
+                        return (
+                          <span className="missing-field-item" key={item}>
+                            <button
+                              type="button"
+                              className="missing-field-link"
+                              aria-label={`${item}，${scope === "整票" ? "定位到本票共享资料" : review ? "定位到复核操作" : "进入单份编辑器补充"}`}
+                              title={scope === "整票" ? "定位到本票共享资料" : review ? "定位到复核操作" : "进入单份编辑器补充"}
+                              onClick={() => sharedTarget ? focusField(sharedTarget) : review ? focusField(`review-${doc.id}`) : onOpenDocument(doc)}
+                            >
+                              {item}
+                            </button>
+                            <small>{scope}</small>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                   {doc.reviewNotes?.length ? <p className="review-copy">{doc.reviewNotes[0]}</p> : null}
                 </div>
               </div>
               <div className="business-document-actions">
-                {doc.reviewRequired && <Button size="sm" onClick={() => { markDocumentReviewed(doc.id); toast.success(`${getDocumentType(doc.type).name}已确认复核`); }}><Check size={15} />确认已复核</Button>}
+                {doc.reviewRequired && <Button id={`review-${doc.id}`} size="sm" onClick={() => { markDocumentReviewed(doc.id); toast.success(`${getDocumentType(doc.type).name}已确认复核`); }}><Check size={15} />确认已复核</Button>}
                 <Button size="sm" variant="ghost" onClick={() => onOpenDocument(doc)}>编辑当前版</Button>
                 <Button size="sm" onClick={() => setSendDoc(doc)} disabled={!ready} title={!ready ? "补齐资料并复核后才能标记" : "仅记录本地发送状态"}><Send size={14} />标记为已发送</Button>
               </div>
@@ -184,10 +234,12 @@ export default function BusinessDetail({ orderId, onBack, onOpenDocument }: { or
         <BusinessItemsSection draft={draft} onChange={updateDraft} />
         <BusinessShippingSection draft={draft} onChange={updateDraft} />
       </div>
-      <div className="business-detail-savebar">
-        <span><CheckCircle2 size={16} />改单只更新当前草稿，已发送版本始终保留。</span>
-        <Button variant="primary" onClick={save}><Save size={16} />保存并同步改单</Button>
-      </div>
+      {dirty && (
+        <div className="business-detail-savebar" role="status">
+          <span><CheckCircle2 size={16} />改单只更新当前草稿，已发送版本始终保留。</span>
+          <Button variant="primary" onClick={save}><Save size={16} />保存并同步改单</Button>
+        </div>
+      )}
       <ConfirmDialog
         open={Boolean(sendDoc)}
         onOpenChange={(open) => !open && setSendDoc(null)}
