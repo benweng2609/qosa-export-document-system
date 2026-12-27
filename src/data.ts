@@ -262,6 +262,8 @@ export function itemFromProduct(product: Product, quantity = 100): TradeDocument
     measurements: Number((Math.ceil(quantity / 24) * 0.064).toFixed(3)),
     hsCode: product.hsCode,
     originCountry: product.originCountry,
+    certifications: product.certifications ?? "",
+    containerLoading: product.containerLoading ?? "",
     image: product.image,
   };
 }
@@ -282,6 +284,8 @@ function makeDocument(type: DocumentType, number: string, customer: Customer, pr
     customerSnapshot: { ...customer },
     items: products.map((p, i) => itemFromProduct(p, quantities[i] ?? 100)),
     validUntil: "2026-11-30",
+    moq: "",
+    leadTime: "",
     paymentTerms: "30% T/T deposit, 70% balance against copy of B/L",
     incoterm: "FOB Shanghai, Incoterms® 2020",
     origin: "Shanghai, China",

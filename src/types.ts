@@ -56,6 +56,8 @@ export interface Product {
   grossWeight: number;
   packageType: string;
   dimensions: string;
+  certifications?: string;
+  containerLoading?: string;
   image?: string;
   updatedAt: string;
 }
@@ -76,6 +78,8 @@ export interface DocumentItem {
   measurements: number;
   hsCode?: string;
   originCountry?: string;
+  certifications?: string;
+  containerLoading?: string;
   image?: string;
 }
 
@@ -195,6 +199,8 @@ export interface TradeDocument {
   customerSnapshot: Customer | null;
   items: DocumentItem[];
   validUntil: string;
+  moq?: string;
+  leadTime?: string;
   paymentTerms: string;
   incoterm: string;
   origin: string;

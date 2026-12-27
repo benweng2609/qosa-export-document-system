@@ -1,4 +1,8 @@
-import type { DocumentItem, TradeDocument } from "./types";
+import type { DocumentItem, DocumentType, TradeDocument } from "./types";
+
+export function showsProductOptionalFields(type: DocumentType) {
+  return type === "quotation" || type === "proforma" || type === "packing";
+}
 
 export function paginateItems(doc: TradeDocument): DocumentItem[][] {
   const pageSize = doc.type === "packing" ? 6 : 5;
