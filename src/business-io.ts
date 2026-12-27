@@ -27,7 +27,7 @@ const businessFields = [
   "客户收货地址",
 ] as const;
 
-const itemHeaders = ["SKU", "英文名称", "中文名称", "规格描述", "本票数量", "单位", "本票成交单价", "HS编码", "原产国"];
+const itemHeaders = ["SKU", "英文名称", "中文名称", "规格描述", "本票数量", "单位", "本票成交单价", "HS编码", "原产国", "认证标准", "集装箱装柜数量"];
 const packingHeaders = ["SKU", "箱数", "总净重（kg）", "总毛重（kg）", "总体积（m³）"];
 
 export interface PackingImportRow {
@@ -70,7 +70,7 @@ export async function downloadBusinessWorkbookTemplate() {
   ]);
   infoSheet["!cols"] = [{ wch: 24 }, { wch: 64 }];
   const itemSheet = XLSX.utils.aoa_to_sheet([itemHeaders]);
-  itemSheet["!cols"] = itemHeaders.map((header) => ({ wch: ["英文名称", "中文名称", "规格描述"].includes(header) ? 34 : 18 }));
+  itemSheet["!cols"] = itemHeaders.map((header) => ({ wch: ["英文名称", "中文名称", "规格描述", "认证标准", "集装箱装柜数量"].includes(header) ? 34 : 18 }));
   const packingSheet = XLSX.utils.aoa_to_sheet([packingHeaders]);
   packingSheet["!cols"] = packingHeaders.map(() => ({ wch: 20 }));
   XLSX.utils.book_append_sheet(workbook, infoSheet, BUSINESS_SHEET);
@@ -139,6 +139,8 @@ export async function parseBusinessWorkbook(file: File, products: Product[]): Pr
         measurements: 0,
         hsCode: text(row["HS编码"]) || product?.hsCode || "",
         originCountry: text(row["原产国"]) || product?.originCountry || "China",
+        certifications: text(row["认证标准"]) || product?.certifications || "",
+        containerLoading: text(row["集装箱装柜数量"]) || product?.containerLoading || "",
         image: product?.image,
       });
     });
@@ -213,6 +215,8 @@ export function productsFromBusinessItems(items: DocumentItem[], existing: Produ
       grossWeight: item.quantity > 0 ? Number((item.grossWeight / item.quantity).toFixed(4)) : (product?.grossWeight ?? 0),
       packageType: product?.packageType ?? "Carton",
       dimensions: product?.dimensions ?? "",
+      certifications: item.certifications ?? product?.certifications ?? "",
+      containerLoading: item.containerLoading ?? product?.containerLoading ?? "",
       image: product?.image,
       updatedAt: timestamp,
     };

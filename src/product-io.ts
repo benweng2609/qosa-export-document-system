@@ -7,7 +7,7 @@ export interface ProductImportRow {
   duplicateProductId?: string;
 }
 
-type ProductField = keyof Pick<Product, "sku" | "name" | "nameZh" | "description" | "unit" | "defaultUnitPrice" | "currency" | "hsCode" | "originCountry" | "netWeight" | "grossWeight" | "packageType" | "dimensions">;
+type ProductField = keyof Pick<Product, "sku" | "name" | "nameZh" | "description" | "unit" | "defaultUnitPrice" | "currency" | "hsCode" | "originCountry" | "netWeight" | "grossWeight" | "packageType" | "dimensions" | "certifications" | "containerLoading">;
 
 const columns: {
   field: ProductField;
@@ -79,6 +79,16 @@ const columns: {
     field: "dimensions",
     label: "包装尺寸",
     aliases: ["包装尺寸", "尺寸", "Dimensions"],
+  },
+  {
+    field: "certifications",
+    label: "认证标准",
+    aliases: ["认证标准", "产品认证", "Certifications", "Certification"],
+  },
+  {
+    field: "containerLoading",
+    label: "集装箱装柜数量",
+    aliases: ["集装箱装柜数量", "装柜数量", "Container Loading", "Container Load"],
   },
 ];
 
@@ -162,6 +172,8 @@ export async function parseProductFile(file: File, existingProducts: Product[]):
       grossWeight: 0,
       packageType: text(get("packageType")) || "Carton",
       dimensions: text(get("dimensions")),
+      certifications: text(get("certifications")),
+      containerLoading: text(get("containerLoading")),
       updatedAt: timestamp,
     };
     const errors: string[] = [];
@@ -204,7 +216,7 @@ export async function exportProducts(products: Product[]) {
   const XLSX = await import("xlsx");
   const worksheet = XLSX.utils.json_to_sheet(productRows(products));
   worksheet["!cols"] = columns.map((column) => ({
-    wch: column.field === "description" || column.field === "name" ? 36 : 18,
+    wch: ["description", "name", "certifications", "containerLoading"].includes(column.field) ? 36 : 18,
   }));
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "产品库");
@@ -227,12 +239,14 @@ export async function downloadProductSample() {
     grossWeight: 0.6,
     packageType: "Carton",
     dimensions: "40 × 30 × 30 cm / 24 pcs",
+    certifications: "CE / RoHS",
+    containerLoading: "20' FCL: 10,000 pcs · 40' FCL: 22,000 pcs",
     updatedAt: "",
   };
   const XLSX = await import("xlsx");
   const worksheet = XLSX.utils.json_to_sheet(productRows([sample]));
   worksheet["!cols"] = columns.map((column) => ({
-    wch: column.field === "description" || column.field === "name" ? 36 : 18,
+    wch: ["description", "name", "certifications", "containerLoading"].includes(column.field) ? 36 : 18,
   }));
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "产品导入样例");
