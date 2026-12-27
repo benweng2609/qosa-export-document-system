@@ -254,6 +254,12 @@ function ProductDrawer({ product, onChange, onOpenChange, onSave }: { product: P
             <Field label="包装尺寸">
               <Input value={product.dimensions} onChange={(e) => update("dimensions", e.target.value)} />
             </Field>
+            <Field label="认证标准" hint="可选，例如 CE / FDA / RoHS；随产品带入报价单、形式发票和装箱单。">
+              <Input value={product.certifications ?? ""} onChange={(e) => update("certifications", e.target.value)} placeholder="例如：CE / RoHS" />
+            </Field>
+            <Field label="集装箱装柜数量" hint="可选，可分别填写 20' 柜与 40' 柜的装载量。">
+              <Input value={product.containerLoading ?? ""} onChange={(e) => update("containerLoading", e.target.value)} placeholder="例如：20' 柜 10,000 pcs；40' 柜 22,000 pcs" />
+            </Field>
           </div>
         </section>
         <section>
