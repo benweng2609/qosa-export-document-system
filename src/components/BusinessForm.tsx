@@ -121,7 +121,7 @@ export function BusinessCustomerSection({ draft, onChange }: BusinessFormProps) 
     onChange({ ...draft, customerSnapshot: { ...base, [key]: value, updatedAt: new Date().toISOString() } });
   };
   return (
-    <section className="business-form-section">
+    <section className="business-form-section" id="business-customer-section">
       <div className="business-section-heading">
         <div>
           <h2>客户与业务信息</h2>
@@ -151,7 +151,7 @@ export function BusinessCustomerSection({ draft, onChange }: BusinessFormProps) 
           <Input value={draft.title} onChange={(event) => onChange({ ...draft, title: event.target.value })} placeholder="例如：Nordic 11 月保温杯订单" />
         </Field>
         <Field label="客户名称">
-          <Input value={customer?.name ?? ""} onChange={(event) => updateCustomer("name", event.target.value)} />
+          <Input id="business-customer-name" value={customer?.name ?? ""} onChange={(event) => updateCustomer("name", event.target.value)} />
         </Field>
         <Field label="联系人">
           <Input value={customer?.contact ?? ""} onChange={(event) => updateCustomer("contact", event.target.value)} />
@@ -213,7 +213,7 @@ export function BusinessItemsSection({ draft, onChange }: BusinessFormProps) {
     onChange({ ...draft, items: [...draft.items, item] });
   };
   return (
-    <section className="business-form-section">
+    <section className="business-form-section" id="business-items-section">
       <div className="business-section-heading">
         <div>
           <h2>本票商品与装箱明细</h2>
@@ -222,7 +222,7 @@ export function BusinessItemsSection({ draft, onChange }: BusinessFormProps) {
         <span className="business-section-count">{draft.items.length} 项</span>
       </div>
       <div className="add-product-row">
-        <Select value={productId} onChange={(event) => setProductId(event.target.value)} aria-label="添加商品库产品">
+        <Select id="business-product-picker" value={productId} onChange={(event) => setProductId(event.target.value)} aria-label="添加商品库产品">
           <option value="">从商品库添加…</option>
           {data.products.map((product) => <option key={product.id} value={product.id}>{product.sku} · {product.name}</option>)}
         </Select>
@@ -274,7 +274,7 @@ export function BusinessItemsSection({ draft, onChange }: BusinessFormProps) {
 export function BusinessShippingSection({ draft, onChange }: BusinessFormProps) {
   const updateShipping = (key: keyof BusinessDraft["shipping"], value: string) => onChange({ ...draft, shipping: { ...draft.shipping, [key]: value } });
   return (
-    <section className="business-form-section">
+    <section className="business-form-section" id="business-shipping-section">
       <div className="business-section-heading">
         <div>
           <h2>交易与装运信息</h2>
@@ -282,7 +282,7 @@ export function BusinessShippingSection({ draft, onChange }: BusinessFormProps) 
         </div>
       </div>
       <div className="form-grid three">
-        <Field label="签发日期"><Input type="date" value={draft.issueDate} onChange={(event) => onChange({ ...draft, issueDate: event.target.value })} /></Field>
+        <Field label="签发日期"><Input id="business-issue-date" type="date" value={draft.issueDate} onChange={(event) => onChange({ ...draft, issueDate: event.target.value })} /></Field>
         <Field label="币种">
           <Select value={draft.currency} onChange={(event) => onChange({ ...draft, currency: event.target.value })}>
             {["USD", "EUR", "CNY", "GBP"].map((currency) => <option key={currency}>{currency}</option>)}
@@ -290,12 +290,12 @@ export function BusinessShippingSection({ draft, onChange }: BusinessFormProps) 
         </Field>
         <Field label="贸易术语"><Input value={draft.incoterm} onChange={(event) => onChange({ ...draft, incoterm: event.target.value })} placeholder="FOB Shanghai, Incoterms® 2020" /></Field>
         <Field label="订舱号"><Input value={draft.shipping.bookingNumber} onChange={(event) => updateShipping("bookingNumber", event.target.value)} /></Field>
-        <Field label="船名"><Input value={draft.shipping.vesselName} onChange={(event) => updateShipping("vesselName", event.target.value)} /></Field>
-        <Field label="航次"><Input value={draft.shipping.voyageNumber} onChange={(event) => updateShipping("voyageNumber", event.target.value)} /></Field>
-        <Field label="装货港"><Input value={draft.shipping.portOfLoading} onChange={(event) => updateShipping("portOfLoading", event.target.value)} /></Field>
-        <Field label="卸货港"><Input value={draft.shipping.portOfDischarge} onChange={(event) => updateShipping("portOfDischarge", event.target.value)} /></Field>
+        <Field label="船名"><Input id="business-vessel-name" value={draft.shipping.vesselName} onChange={(event) => updateShipping("vesselName", event.target.value)} /></Field>
+        <Field label="航次"><Input id="business-voyage-number" value={draft.shipping.voyageNumber} onChange={(event) => updateShipping("voyageNumber", event.target.value)} /></Field>
+        <Field label="装货港"><Input id="business-port-loading" value={draft.shipping.portOfLoading} onChange={(event) => updateShipping("portOfLoading", event.target.value)} /></Field>
+        <Field label="卸货港"><Input id="business-port-discharge" value={draft.shipping.portOfDischarge} onChange={(event) => updateShipping("portOfDischarge", event.target.value)} /></Field>
         <Field label="目的地" hint="用于商业发票、装箱单等文件；留空时沿用卸货港。">
-          <Input value={draft.shipping.placeOfDelivery} onChange={(event) => updateShipping("placeOfDelivery", event.target.value)} placeholder="例如：Valencia, Spain" />
+          <Input id="business-place-delivery" value={draft.shipping.placeOfDelivery} onChange={(event) => updateShipping("placeOfDelivery", event.target.value)} placeholder="例如：Valencia, Spain" />
         </Field>
         <Field label="运费条款"><Input value={draft.shipping.freightTerms} onChange={(event) => updateShipping("freightTerms", event.target.value)} /></Field>
       </div>

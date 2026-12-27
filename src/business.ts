@@ -113,6 +113,10 @@ export interface DocumentReadiness {
   missing: string[];
 }
 
+export function getBusinessVersionLabel(revision: number): string {
+  return revision <= 1 ? "V1 · 初始版本" : `V${revision} · 已改单 ${revision - 1} 次`;
+}
+
 export function getDocumentReadiness(doc: TradeDocument): DocumentReadiness {
   const missing: string[] = [];
   if (!doc.number.trim()) missing.push("单证编号");

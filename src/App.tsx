@@ -88,7 +88,7 @@ export default function App() {
             <Files size={22} />
           </span>
           <div>
-            <strong>外贸单证系统</strong>
+            <strong>QOSA单证</strong>
             <small>Trade Documents</small>
           </div>
           <IconButton label="关闭导航" className="mobile-nav-close" onClick={() => setMobileNav(false)}>
@@ -96,7 +96,7 @@ export default function App() {
           </IconButton>
         </div>
         <div className="sidebar-new">
-          <Button variant="primary" onClick={() => navigate("business-new")}>
+          <Button onClick={() => navigate("business-new")}>
             <BriefcaseBusiness size={17} />
             <span>新建一票业务</span>
           </Button>
@@ -134,7 +134,7 @@ export default function App() {
               <Menu size={20} />
             </IconButton>
             <div className="breadcrumb">
-              <span>外贸单证系统</span>
+              <span>QOSA单证</span>
               <ChevronRight size={14} />
               <strong>{viewNames[view]}</strong>
             </div>
