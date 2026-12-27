@@ -95,4 +95,4 @@
 .stepper{list-style:none;padding:0;margin:0 0 22px;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:8px;background:#fff;overflow:hidden}
 .stepper li{position:relative}
 .stepper li:not(:last-child)::after{content:"";position:absolute;right:0;top:14px;bottom:14px;width:1px;background:var(--border)}
-.stepper button{width:100%;min-height:54px;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:9px}
+.stepper button,.stepper-current{width:100%;min-height:54px;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:9px}

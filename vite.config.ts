@@ -11,8 +11,8 @@ export default defineConfig({
     registerType: 'autoUpdate',
     includeAssets: ['icons/icon.svg'],
     manifest: {
-      name: '外贸单证系统',
-      short_name: '外贸单证系统',
+      name: 'QOSA单证',
+      short_name: 'QOSA单证',
       description: '一票业务共享资料，制作九类外贸单证并下载标准 A4 PDF。',
       lang: 'zh-CN',
       start_url: './',

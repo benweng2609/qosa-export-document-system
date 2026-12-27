@@ -1,6 +1,6 @@
-.stepper button>span{width:23px;height:23px;border:1px solid #cbd5e1;border-radius:50%;display:grid;place-items:center;font-size:11px}
-.stepper .active button{color:var(--brand);background:#f8fbff;font-weight:600}
-.stepper .active button>span{background:var(--brand);border-color:var(--brand);color:#fff}
+.stepper button>span,.stepper-current>span{width:23px;height:23px;border:1px solid #cbd5e1;border-radius:50%;display:grid;place-items:center;font-size:11px}
+.stepper .active button,.stepper .active .stepper-current{color:var(--brand);background:#f8fbff;font-weight:600}
+.stepper .active button>span,.stepper .active .stepper-current>span{background:var(--brand);border-color:var(--brand);color:#fff}
 .stepper .done button{color:#15803d}
 .stepper .done button>span{border-color:#86efac;background:#f0fdf4}
 .wizard-panel{background:#fff;border:1px solid var(--border);border-radius:10px;padding:26px}

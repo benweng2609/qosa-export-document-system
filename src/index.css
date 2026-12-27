@@ -65,7 +65,7 @@ svg{flex-shrink:0;stroke-width:1.8}
 .dialog-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
 .dialog-heading h2{font-size:19px}
 .dialog-heading p{color:var(--muted);margin-top:6px;font-size:13px;max-width:65ch}
-.dialog-heading .icon-btn{margin:-6px -6px 0 0}
+.dialog-heading .icon-btn{flex-shrink:0;margin:-6px -6px 0 0}
 .dialog-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:24px}
 .drawer-content{position:fixed;z-index:61;right:0;top:0;height:100dvh;width:min(620px,100vw);overflow-y:auto;background:#fff;padding:26px 28px;box-shadow:-18px 0 50px #0f172a1f}
 .drawer-form section{padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--border)}

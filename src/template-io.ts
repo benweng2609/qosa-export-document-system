@@ -23,7 +23,7 @@ export async function parseTemplatePackage(file: File): Promise<DocumentTemplate
   }
   if (!value || typeof value !== "object") throw new Error("模板包结构无效。");
   const pack = value as Partial<TemplatePackage>;
-  if (pack.format !== PACKAGE_FORMAT || pack.version !== PACKAGE_VERSION) throw new Error("这不是受支持的外贸单证系统模板包，或模板包版本不兼容。");
+  if (pack.format !== PACKAGE_FORMAT || pack.version !== PACKAGE_VERSION) throw new Error("这不是受支持的QOSA单证模板包，或模板包版本不兼容。");
   if (!Array.isArray(pack.templates) || !pack.templates.length) throw new Error("模板包中没有可导入的单证模板。");
   if (pack.templates.length > DOCUMENT_TYPES.length) throw new Error("模板包包含过多模板，请核对文件。");
 
