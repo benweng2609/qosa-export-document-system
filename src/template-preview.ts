@@ -75,6 +75,8 @@ export function createTemplatePreviewDocument(template: DocumentTemplate, compan
     customerSnapshot: { ...previewCustomer },
     items: previewItems.map((item) => ({ ...item })),
     validUntil: "2026-12-08",
+    moq: "",
+    leadTime: "",
     paymentTerms: template.paymentTerms,
     incoterm: template.incoterm,
     origin: template.origin,

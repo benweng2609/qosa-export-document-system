@@ -237,6 +237,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           customerSnapshot: customer ? { ...customer } : null,
           items,
           validUntil: input.issueDate,
+          moq: "",
+          leadTime: "",
           paymentTerms: template.paymentTerms,
           incoterm: template.incoterm,
           origin: template.origin,
@@ -436,6 +438,8 @@ export function blankProduct(): Product {
     grossWeight: 0,
     packageType: "Carton",
     dimensions: "",
+    certifications: "",
+    containerLoading: "",
     updatedAt: new Date().toISOString(),
   };
 }

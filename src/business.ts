@@ -84,6 +84,8 @@ export function buildDocumentFromOrder(
     customerSnapshot: order.customerSnapshot ? structuredClone(order.customerSnapshot) : null,
     items: structuredClone(order.items),
     validUntil: order.issueDate,
+    moq: "",
+    leadTime: "",
     paymentTerms: order.paymentTerms || template?.paymentTerms || "",
     incoterm: order.incoterm || template?.incoterm || "",
     origin: order.shipping.portOfLoading || template?.origin || "",
