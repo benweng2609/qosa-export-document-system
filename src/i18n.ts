@@ -163,7 +163,7 @@ const ru: Record<PaperKey, string> = {
   measurement: "ОБЪЕМ (М³)",
   total: "ИТОГО",
   payment: "УСЛОВИЯ ПОСТАВКИ",
-  trade: "УСЛОВИЯ ПОСТАВКИ",
+  trade: "УСЛОВИЯ ТОРГОВЛИ",
   origin: "МЕСТО ОТПРАВКИ",
   destination: "МЕСТО НАЗНАЧЕНИЯ",
   marks: "ТРАНСПОРТНАЯ МАРКИРОВКА",
