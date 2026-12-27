@@ -11,6 +11,7 @@ import { ensureSpecialDocumentData, getContainerVgmKg, isSpecialDocumentType } f
 import { ContainersSection, DeclarationSection, ShipmentSection, SpecialPartiesSection, VgmSignatureSection } from "./SpecialSections";
 import { getPaperSectionOrder, PAPER_SECTION_LABELS, shiftPaperSection } from "../paper-sections";
 import { resolveDocumentTemplate } from "../business";
+import { showsProductOptionalFields } from "../document-utils";
 
 const tradeSections: { id: EditorSection; label: string; icon: typeof FileText }[] = [
   { id: "basic", label: "基础信息", icon: FileText },
@@ -487,6 +488,16 @@ function TermsSection({ draft, update }: { draft: TradeDocument; update: UpdateD
           <Input value={draft.destination} onChange={(e) => update("destination", e.target.value)} />
         </Field>
       </div>
+      {draft.type === "quotation" && (
+        <div className="form-grid two">
+          <Field label="最小起订量（MOQ）" hint="可选，留空时不在报价单预览与 PDF 中显示。">
+            <Input value={draft.moq ?? ""} onChange={(e) => update("moq", e.target.value)} placeholder="例如：1,000 pcs" />
+          </Field>
+          <Field label="交货期" hint="可选，例如收到定金后 30 天。">
+            <Input value={draft.leadTime ?? ""} onChange={(e) => update("leadTime", e.target.value)} placeholder="例如：30 days after deposit" />
+          </Field>
+        </div>
+      )}
       {draft.type !== "packing" && draft.type !== "commercial" && (
         <Field label="付款方式" required={draft.type === "proforma" || draft.type === "contract"}>
           <Textarea rows={3} value={draft.paymentTerms} onChange={(e) => update("paymentTerms", e.target.value)} />
@@ -682,6 +693,8 @@ function ItemsSection({ draft, change, selectedProductId, setSelectedProductId, 
       measurements: 0.32,
       hsCode: product.hsCode,
       originCountry: product.originCountry,
+      certifications: product.certifications ?? "",
+      containerLoading: product.containerLoading ?? "",
       image: product.image,
     };
     change((prev) => ({ ...prev, items: [...prev.items, item] }));
@@ -816,6 +829,16 @@ function ItemsSection({ draft, change, selectedProductId, setSelectedProductId, 
                 </>
               )}
             </div>
+            {showsProductOptionalFields(draft.type) && (
+              <div className="form-grid two item-optional-fields">
+                <Field label="认证标准（可选）">
+                  <Input value={item.certifications ?? ""} onChange={(e) => updateItem(item.id, "certifications", e.target.value)} placeholder="例如：CE / RoHS" />
+                </Field>
+                <Field label="集装箱装柜数量（可选）">
+                  <Input value={item.containerLoading ?? ""} onChange={(e) => updateItem(item.id, "containerLoading", e.target.value)} placeholder="例如：20' 柜 10,000 pcs；40' 柜 22,000 pcs" />
+                </Field>
+              </div>
+            )}
             {draft.showPrices && (
               <div className="item-amount">
                 <span>金额</span>
