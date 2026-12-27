@@ -70,6 +70,9 @@
 .paper-customer{background:var(--doc-pale);padding:14px 16px;margin-bottom:18px;border-radius:3px}
 .paper-customer strong{display:block;font-size:12px}
 .paper-customer p{color:#64748b;font-size:8px}
+.paper-quotation-details{display:flex;flex-wrap:wrap;gap:10px 36px;margin:-4px 0 16px;padding:0 2px}
+.paper-quotation-details span{display:block;color:var(--doc-color);font-size:8px;font-weight:700;letter-spacing:.06em;margin-bottom:3px}
+.paper-quotation-details strong{font-size:10px;font-weight:600;white-space:pre-line}
 .paper-items table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
 .paper-items th{background:var(--doc-pale);color:var(--doc-color);padding:9px 6px;border:1px solid #cbd5e1;text-align:left;font-size:7px;line-height:1.35}
 .paper-items td{padding:10px 6px;border:1px solid #e2e8f0;vertical-align:top;word-break:break-word}

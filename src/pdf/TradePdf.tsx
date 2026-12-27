@@ -3,7 +3,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import type { TextProps } from "@react-pdf/renderer";
 import { documentTotal, formatDate, formatMoney, formatNumber, getTheme } from "../data";
 import { documentTitle, paperText } from "../i18n";
-import { paginateItems } from "../document-utils";
+import { paginateItems, showsProductOptionalFields } from "../document-utils";
 import type { PaperSectionId, TradeDocument } from "../types";
 import { isSpecialDocumentType } from "../export-forms";
 import { getPaperSectionPlacement } from "../paper-sections";
@@ -90,6 +90,8 @@ const styles = StyleSheet.create({
   metaValue: { fontSize: 9, fontWeight: 700 },
   customer: { padding: 11, marginBottom: 14, borderRadius: 3 },
   customerName: { fontSize: 10, fontWeight: 700, marginBottom: 3 },
+  quotationDetails: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 8, marginTop: -4, marginBottom: 14, paddingHorizontal: 2 },
+  quotationDetailValue: { fontSize: 8, fontWeight: 700 },
   table: { borderWidth: 0.7, borderColor: "#CBD5E1" },
   tableRow: {
     flexDirection: "row",
@@ -110,6 +112,7 @@ const styles = StyleSheet.create({
   cellHead: { fontSize: 6, fontWeight: 700 },
   itemName: { fontSize: 7.5, fontWeight: 700, marginBottom: 2 },
   itemDesc: { fontSize: 6.3, color: "#64748B" },
+  itemOptional: { marginTop: 2, color: "#475569" },
   total: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -159,6 +162,7 @@ function TradePdfDocument({ doc }: { doc: TradeDocument }) {
   const companyName = doc.language === "zh-CN" ? doc.companySnapshot.nameZh : doc.companySnapshot.nameEn;
   const customer = doc.customerSnapshot;
   const priceColumns = doc.type !== "packing" || doc.showPrices;
+  const showProductOptional = showsProductOptionalFields(doc.type);
   const { beforeItems, afterItems } = getPaperSectionPlacement(doc);
 
   const renderSection = (id: PaperSectionId): ReactNode => {
@@ -274,6 +278,23 @@ function TradePdfDocument({ doc }: { doc: TradeDocument }) {
             )}
           </View>
 
+          {pageIndex === 0 && doc.type === "quotation" && (doc.moq?.trim() || doc.leadTime?.trim()) && (
+            <View style={[styles.quotationDetails, { flexDirection: rtl ? "row-reverse" : "row" }]}>
+              {doc.moq?.trim() && (
+                <View>
+                  <Text style={[styles.label, { color: theme.color, textAlign: align }]}>{t.moq}</Text>
+                  <Text style={[styles.quotationDetailValue, { textAlign: align }]}>{doc.moq}</Text>
+                </View>
+              )}
+              {doc.leadTime?.trim() && (
+                <View>
+                  <Text style={[styles.label, { color: theme.color, textAlign: align }]}>{t.leadTime}</Text>
+                  <Text style={[styles.quotationDetailValue, { textAlign: align }]}>{doc.leadTime}</Text>
+                </View>
+              )}
+            </View>
+          )}
+
           {pageIndex === 0 && beforeItems.length > 0 && (
             <View style={styles.sectionGroupBefore}>
               {beforeItems.map((id) => <View key={id}>{renderSection(id)}</View>)}
@@ -327,6 +348,12 @@ function TradePdfDocument({ doc }: { doc: TradeDocument }) {
                     <Text style={[styles.itemDesc, { textAlign: align }]}>
                       {item.sku} · {item.description}
                     </Text>
+                    {showProductOptional && item.certifications?.trim() && (
+                      <Text style={[styles.itemDesc, styles.itemOptional, { textAlign: align }]}>{t.certifications}: {item.certifications}</Text>
+                    )}
+                    {showProductOptional && item.containerLoading?.trim() && (
+                      <Text style={[styles.itemDesc, styles.itemOptional, { textAlign: align }]}>{t.containerLoading}: {item.containerLoading}</Text>
+                    )}
                   </View>
                 </View>
                 <PdfCell text={`${formatNumber(item.quantity, doc.language)} ${item.unit}`} width="14%" align={align} />

@@ -81,6 +81,7 @@ h1{font-size:21px;line-height:29px}
 .mobile-document-card .row-actions .btn{min-height:44px}
 .local-note{align-items:flex-start}
 .input{min-height:44px;font-size:16px}
+.item-editor .input,.item-editor-heading .input{min-height:44px;font-size:16px}
 .btn{min-height:44px}
 .btn-sm{min-height:40px}
 .icon-btn{width:44px;height:44px}
