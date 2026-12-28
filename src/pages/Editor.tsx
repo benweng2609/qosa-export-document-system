@@ -11,6 +11,7 @@ import { ensureSpecialDocumentData, getContainerVgmKg, isSpecialDocumentType } f
 import { ContainersSection, DeclarationSection, ShipmentSection, SpecialPartiesSection, VgmSignatureSection } from "./SpecialSections";
 import { getPaperSectionOrder, PAPER_SECTION_LABELS, shiftPaperSection } from "../paper-sections";
 import { resolveDocumentTemplate } from "../business";
+import { getLayout, LAYOUTS } from "../layouts";
 import { showsProductOptionalFields } from "../document-utils";
 
 const tradeSections: { id: EditorSection; label: string; icon: typeof FileText }[] = [
@@ -193,7 +194,7 @@ export default function Editor({ docId, onBack }: { docId: string; onBack: () =>
             ))}
           </Select>
           <Select value={draft.themeId} onChange={(e) => update("themeId", e.target.value)} aria-label="纸张配色">
-            {THEMES.map((item) => (
+            {THEMES.filter((item) => isSpecialDocumentType(draft.type) || getLayout(draft.layoutId).themes.includes(item.id)).map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
@@ -565,9 +566,29 @@ function LayoutSection({ draft, update, change }: { draft: TradeDocument; update
           <p>阿拉伯语预览与 PDF 使用从右到左排版。</p>
         </div>
       )}
+      {!isSpecialDocumentType(draft.type) && (
+        <Field label="纸张版式" hint="报价单、形式发票与商业发票使用展示版式；装箱单与销售合同使用正式版式。">
+          <div className="editor-theme-grid">
+            {LAYOUTS.map((layout) => (
+              <button
+                type="button"
+                key={layout.id}
+                className={getLayout(draft.layoutId).id === layout.id ? "selected" : ""}
+                onClick={() => {
+                  update("layoutId", layout.id);
+                  if (!layout.themes.includes(draft.themeId)) update("themeId", layout.defaultTheme);
+                }}
+              >
+                <strong>{layout.name}</strong>
+                <span>{layout.en}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
       <Field label="纸张配色">
         <div className="editor-theme-grid">
-          {THEMES.map((theme) => (
+          {THEMES.filter((theme) => isSpecialDocumentType(draft.type) || getLayout(draft.layoutId).themes.includes(theme.id)).map((theme) => (
             <button type="button" key={theme.id} className={draft.themeId === theme.id ? "selected" : ""} onClick={() => update("themeId", theme.id)}>
               <span style={{ background: theme.color }} />
               <em style={{ background: theme.pale }} />

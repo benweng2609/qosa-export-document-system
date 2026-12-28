@@ -194,6 +194,7 @@ export interface TradeDocument {
   status: DocumentStatus;
   language: LanguageCode;
   themeId: string;
+  layoutId?: string;
   currency: string;
   companySnapshot: Company;
   customerSnapshot: Customer | null;
@@ -237,6 +238,7 @@ export interface DocumentTemplate {
   language: LanguageCode;
   currency: string;
   themeId: string;
+  layoutId?: string;
   paymentTerms: string;
   incoterm: string;
   origin: string;
@@ -264,6 +266,7 @@ export interface BusinessOrder {
   currency: string;
   language: LanguageCode;
   themeId: string;
+  layoutId?: string;
   paymentTerms: string;
   incoterm: string;
   contractTerms: string;

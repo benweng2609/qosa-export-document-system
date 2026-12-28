@@ -97,3 +97,10 @@ to{opacity:1}
 .inline-empty{display:flex;align-items:center;gap:12px;padding:18px;color:var(--muted);background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px}
 .section-divider{height:1px;background:var(--border);margin:22px 0}
 .app-shell{min-height:100dvh;display:grid;grid-template-columns:216px minmax(0,1fr)}
+
+@font-face {
+  font-family: 'Great Vibes';
+  src: url('/fonts/GreatVibes.ttf') format('truetype');
+  font-display: swap;
+}
+.layout-paper { overflow: hidden; }

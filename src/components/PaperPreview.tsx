@@ -7,6 +7,8 @@ import type { EditorSection, PaperSectionId, TradeDocument } from "../types";
 import { isSpecialDocumentType } from "../export-forms";
 import { getPaperSectionPlacement, movePaperSection, PAPER_SECTION_LABELS, shiftPaperSection } from "../paper-sections";
 import { SpecialPaperPreview } from "./SpecialPaperPreview";
+import { LayoutPaperPages } from "./LayoutPaperPreview";
+import { shouldUseLayoutEngine } from "../layouts";
 
 interface PaperPreviewProps {
   doc: TradeDocument;
@@ -22,6 +24,9 @@ export const PaperPreview = forwardRef<HTMLDivElement, PaperPreviewProps>(functi
   const suppressClick = useRef(false);
   if (isSpecialDocumentType(doc.type)) {
     return <SpecialPaperPreview ref={ref} doc={doc} zoom={zoom} onSection={onSection} fullScreen={fullScreen} />;
+  }
+  if (shouldUseLayoutEngine(doc)) {
+    return <LayoutPaperPages doc={doc} zoom={zoom} />;
   }
   const theme = getTheme(doc.themeId);
   const t = paperText(doc.language);

@@ -17,6 +17,7 @@ interface NewDocumentInput {
   currency: string;
   language: LanguageCode;
   themeId: string;
+  layoutId?: string;
 }
 
 interface StoreValue {
@@ -232,6 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: "draft",
           language: input.language,
           themeId: input.themeId,
+          layoutId: input.layoutId ?? "classic",
           currency: input.currency,
           companySnapshot: { ...data.company },
           customerSnapshot: customer ? { ...customer } : null,

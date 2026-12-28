@@ -8,6 +8,7 @@ import type { PaperSectionId, TradeDocument } from "../types";
 import { isSpecialDocumentType } from "../export-forms";
 import { getPaperSectionPlacement } from "../paper-sections";
 import { SpecialPdfDocument } from "./SpecialPdf";
+import { shouldUseLayoutEngine } from "../layouts";
 import docLatinRegular from "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url";
 import docLatinBold from "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2?url";
 import docCjkRegular from "@fontpkg/noto-sans-cjk-sc/NotoSansCJKsc-Regular.otf?url";
@@ -404,6 +405,10 @@ export function documentPdfFileName(doc: TradeDocument) {
 }
 
 export async function createDocumentPdfBlob(doc: TradeDocument) {
+  if (shouldUseLayoutEngine(doc)) {
+    const { createLayoutPdfBlob } = await import("./LayoutPdf");
+    return createLayoutPdfBlob(doc);
+  }
   return pdf(<TradePdfDocument doc={doc} />).toBlob();
 }
 

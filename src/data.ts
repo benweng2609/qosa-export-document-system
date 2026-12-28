@@ -114,6 +114,7 @@ export const THEMES = [
   { id: "amber", name: "琥珀棕", color: "#92400E", pale: "#FFFBEB" },
   { id: "violet", name: "紫罗兰", color: "#6D28D9", pale: "#F5F3FF" },
   { id: "terracotta", name: "赤陶橙", color: "#C2410C", pale: "#FFF7ED" },
+  { id: "mono", name: "纯黑白", color: "#171717", pale: "#F1F1F1" },
 ];
 
 export const demoCompany: Company = {

@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, FileText, Package, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DOCUMENT_TYPES, LANGUAGES, THEMES } from "../data";
+import { getLayout, LAYOUTS } from "../layouts";
 import { suggestNumber, useStore } from "../store";
 import { isSpecialDocumentType } from "../export-forms";
 import type { DocumentType, LanguageCode, TradeDocument } from "../types";
@@ -18,6 +19,7 @@ export default function NewDocument({ initialType = "quotation", onCancel, onCre
   const [currency, setCurrency] = useState(initialTemplate.currency);
   const [language, setLanguage] = useState<LanguageCode>(initialTemplate.language);
   const [themeId, setThemeId] = useState(initialTemplate.themeId);
+  const [layoutId, setLayoutId] = useState(initialTemplate.layoutId ?? "classic");
   const [productQuery, setProductQuery] = useState("");
   const [numberError, setNumberError] = useState("");
   const selectedCustomer = data.customers.find((item) => item.id === customerId);
@@ -31,6 +33,7 @@ export default function NewDocument({ initialType = "quotation", onCancel, onCre
     setCurrency(template.currency);
     setLanguage(selectedCustomer?.defaultLanguage ?? template.language);
     setThemeId(template.themeId);
+    setLayoutId(template.layoutId ?? "classic");
   };
   const toggleProduct = (id: string) => setProductIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   const submit = () => {
@@ -47,6 +50,7 @@ export default function NewDocument({ initialType = "quotation", onCancel, onCre
       currency,
       language,
       themeId,
+      layoutId,
     });
     onCreated(doc);
   };
@@ -239,9 +243,30 @@ export default function NewDocument({ initialType = "quotation", onCancel, onCre
                   </Select>
                 </Field>
               </div>
+              {!special && (
+                <Field label="纸张版式" hint="装箱单与销售合同在全部版式下使用正式单证版式。">
+                  <div className="theme-choice-grid">
+                    {LAYOUTS.map((layout) => (
+                      <button
+                        type="button"
+                        key={layout.id}
+                        className={`theme-choice ${layoutId === layout.id ? "selected" : ""}`}
+                        onClick={() => {
+                          setLayoutId(layout.id);
+                          if (!layout.themes.includes(themeId)) setThemeId(layout.defaultTheme);
+                        }}
+                        aria-pressed={layoutId === layout.id}
+                      >
+                        <strong>{layout.name}</strong>
+                        <span>{layout.en}</span>
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              )}
               <Field label="纸张配色">
                 <div className="theme-choice-grid">
-                  {THEMES.map((theme) => (
+                  {THEMES.filter((theme) => special || getLayout(layoutId).themes.includes(theme.id)).map((theme) => (
                     <button type="button" key={theme.id} className={`theme-choice ${themeId === theme.id ? "selected" : ""}`} onClick={() => setThemeId(theme.id)} aria-pressed={themeId === theme.id}>
                       <span
                         className="theme-paper"
